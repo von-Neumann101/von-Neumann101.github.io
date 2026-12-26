@@ -1,0 +1,406 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/math.css';
+import Icon from '../../components/Icon.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { publicPapers } from '../../data/papers';
+import { groupPosts, readingMinutes } from '../../data/blog';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return groupPosts(posts).flatMap(({ series, entries }) =>
+    entries.map((post, index) => ({
+      params: { slug: post.id },
+      props: {
+        post,
+        prev: entries[index + (series ? -1 : 1)] ?? null,
+        next: entries[index + (series ? 1 : -1)] ?? null,
+        total: entries.length,
+      },
+    }))
+  );
+}
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  total: number;
+  prev: CollectionEntry<'blog'> | null;
+  next: CollectionEntry<'blog'> | null;
+}
+
+const { post, prev, next, total } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const linkedPaper = post.data.paperSlug
+  ? publicPapers.find((p) => p.slug === post.data.paperSlug)
+  : undefined;
+
+const formatDate = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+
+const series = post.data.series;
+const minutes = readingMinutes(post.body);
+---
+
+<Layout
+  title={post.data.title}
+  description={post.data.description}
+  lang={post.data.lang}
+  ogType="article"
+>
+  <article class="post-shell">
+    <header class="post-header">
+      <div class="shell post-header-inner">
+        <a href="/blog/" class="back-link">← Blog</a>
+        {series && (
+          <a class="course-link" href={`/blog/#${post.id.split('/')[0]}`}>
+            {series} · {post.data.part} / {total}
+          </a>
+        )}
+
+        <div class="post-meta">
+          <time class="mono" datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          <span>·</span>
+          <span>{minutes} min read</span>
+          <span>·</span>
+          <span>{post.data.lang === 'zh' ? '中文' : 'English'}</span>
+        </div>
+
+        <h1 class="post-h1">{post.data.title}</h1>
+        <p class="post-lead">{post.data.description}</p>
+
+        {linkedPaper && (
+          <a href={`/papers/${linkedPaper.slug}/`} class="paper-banner panel panel-interactive">
+            <span class="banner-label">Companion Paper</span>
+            <span class="banner-title">{linkedPaper.title}</span>
+            <span class="banner-go">View <Icon name="arrow-up-right" size={13} /></span>
+          </a>
+        )}
+      </div>
+    </header>
+
+    <div class="section-band">
+      <div class="shell post-layout">
+        <div class="prose post-prose">
+          <Content />
+        </div>
+
+        {tocHeadings.length > 0 && (
+          <aside class="toc-rail" aria-label="Table of contents">
+            <div class="toc-sticky">
+              <div class="toc-title">On this page</div>
+              <nav class="toc-nav">
+                {tocHeadings.map((h) => (
+                  <a
+                    href={`#${h.slug}`}
+                    class={`toc-link ${h.depth === 3 ? 'toc-sub' : ''}`}
+                    data-toc-link={h.slug}
+                  >
+                    {h.text}
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {(prev || next) && (
+        <div class="shell post-pager">
+          {prev ? (
+            <a href={`/blog/${prev.id}/`} class="pager-card">
+              <span class="pager-dir">← {series ? '上一篇' : 'Older'}</span>
+              <span class="pager-title">{prev.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+          {next ? (
+            <a href={`/blog/${next.id}/`} class="pager-card pager-right">
+              <span class="pager-dir">{series ? '下一篇' : 'Newer'} →</span>
+              <span class="pager-title">{next.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+        </div>
+      )}
+    </div>
+  </article>
+</Layout>
+
+<style>
+  .post-header {
+    padding-block: clamp(2.5rem, 4.5vw, 4rem) clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .post-header-inner > * {
+    max-width: 780px;
+  }
+
+  .post-shell .section-band {
+    padding-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  .post-prose :global(h2:first-child) {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 0;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    margin-bottom: 1.3rem;
+  }
+
+  .back-link:hover {
+    color: var(--ink);
+  }
+
+  .course-link {
+    display: block;
+    width: fit-content;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    font-size: 0.88rem;
+    color: var(--accent-bright);
+  }
+
+  .course-link:hover { text-decoration: underline; }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .post-h1 {
+    margin-top: 0.8rem;
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    color: var(--ink);
+  }
+
+  .post-lead {
+    margin-top: 0.9rem;
+    font-size: 1.01rem;
+    line-height: 1.72;
+    color: var(--ink-secondary);
+  }
+
+  .paper-banner {
+    margin-top: 1.4rem;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+  }
+
+  .banner-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent-bright);
+  }
+
+  .banner-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--ink);
+    flex: 1 1 260px;
+  }
+
+  .banner-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  .post-prose {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .post-prose :global(h4),
+  .post-prose :global(h5),
+  .post-prose :global(h6) {
+    margin-top: 1.75rem;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .post-prose :global(.note-figure) {
+    display: block;
+    margin: 1.35rem auto;
+    width: 100%;
+    cursor: zoom-in;
+  }
+
+  .post-prose :global(.note-figure img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 5px;
+    background: white;
+  }
+
+  .post-prose :global(.katex-display) {
+    max-width: 100%;
+    overflow-wrap: normal;
+  }
+
+  .post-prose :global(.katex:not(.katex-display > .katex)) {
+    max-width: 100%;
+    overflow-x: auto;
+    display: inline-block;
+    vertical-align: middle;
+    overflow-wrap: normal;
+  }
+
+  .toc-rail {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+
+  .toc-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.75rem;
+  }
+
+  .toc-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .toc-link {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    padding-left: 0.75rem;
+    border-left: 1.5px solid var(--border);
+    transition: color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .toc-sub {
+    padding-left: 1.2rem;
+    font-size: 0.78rem;
+  }
+
+  .toc-link:hover,
+  .toc-link.active {
+    color: var(--ink);
+    border-left-color: var(--accent);
+  }
+
+  @media (max-width: 760px) {
+    .post-prose :global([id]) { scroll-margin-top: 3rem; }
+  }
+
+  .post-pager {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .pager-right {
+    text-align: right;
+  }
+
+  .pager-dir {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .pager-title {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+
+  .pager-card:hover .pager-title {
+    color: var(--accent-bright);
+  }
+
+  @media (max-width: 960px) {
+    .post-layout {
+      grid-template-columns: 1fr;
+    }
+    .toc-rail {
+      display: none;
+    }
+    .post-pager {
+      grid-template-columns: 1fr;
+    }
+    .pager-right {
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (tocLinks.length > 0) {
+    tocLinks.forEach((link) => {
+      const target = document.getElementById(link.dataset.tocLink ?? '');
+      if (target && target.querySelector('.katex-mathml')) {
+        const clone = target.cloneNode(true) as HTMLElement;
+        clone.querySelectorAll('.katex-mathml').forEach((n) => n.remove());
+        const clean = clone.textContent?.replace(/\s+/g, ' ').trim();
+        if (clean) link.textContent = clean;
+      }
+    });
+
+    const targets = tocLinks
+      .map((link) => document.getElementById(link.dataset.tocLink ?? ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const setActive = (id: string) => {
+      tocLinks.forEach((link) => link.classList.toggle('active', link.dataset.tocLink === id));
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((e) => e.isIntersecting);
+        if (visible?.target.id) setActive(visible.target.id);
+      },
+      { rootMargin: '-90px 0px -65% 0px', threshold: 0 }
+    );
+
+    targets.forEach((t) => observer.observe(t));
+    if (targets[0]) setActive(targets[0].id);
+  }
+</script>

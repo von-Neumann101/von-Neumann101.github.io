@@ -1,52 +1,331 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Surface from '../components/Surface.astro';
 import Icon from '../components/Icon.astro';
-import {profile, initials, interests} from '../data/profile';
-import {projects} from '../data/projects';
+import ManifoldEvolution from '../components/ManifoldEvolution.astro';
+import { getCollection } from 'astro:content';
+import { profile, researchFocus } from '../data/profile';
+import { projects } from '../data/projects';
+import { newestFirst } from '../data/blog';
+
+const recentPosts = (await getCollection('blog', ({ data }) => !data.draft && !data.paperSlug))
+  .sort(newestFirst)
+  .slice(0, 4);
+
+const formatDate = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 ---
-<Layout title={profile.name} description="Undergraduate research notes on mechanistic interpretability, algorithmic reasoning, and neural representations at BUPT.">
-  <section class="hero" aria-labelledby="hero-title">
-    <div>
-      <p class="eyebrow intro-label">Academic profile</p>
-      <h1 id="hero-title">{profile.name}</h1>
-      <p class="affiliation">Undergraduate in {profile.degree}<br/><span>{profile.university}</span></p>
-      <p class="intro">My interests lie in mechanistic interpretability, algorithmic reasoning, and neural representations.</p>
-      <div class="hero-links flex flex-wrap items-center gap-x-6 gap-y-3">
-        <a href={profile.github}><Icon name="github"/>GitHub</a>
-        <a href={'mailto:' + profile.email}><Icon name="mail"/>Email</a>
-        {profile.cv ? <a href={profile.cv}><Icon name="file"/>CV</a> : <span class="cv-placeholder" title="A CV will be added here."><Icon name="file"/>CV <small>(pending)</small></span>}
+
+<Layout description={profile.tagline}>
+  <!-- HERO -->
+  <section class="hero-band">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="hero-meta">{profile.university}</p>
+
+        <h1 class="hero-title">{profile.name}</h1>
+
+        <div class="hero-actions">
+          <a data-astro-prefetch href="/blog/" class="btn btn-primary">Research Blog</a>
+          <a href={profile.github} target="_blank" rel="noopener noreferrer" class="btn">
+            <Icon name="github" size={15} /> GitHub
+          </a>
+          <a href={profile.orcid} target="_blank" rel="noopener noreferrer" class="btn">
+            <Icon name="orcid" size={15} /> ORCID
+          </a>
+          <button
+            type="button"
+            class="btn"
+            data-copy-text={profile.email}
+            data-copy-label="Email"
+            title={`Copy ${profile.email}`}
+          >
+            <Icon name="mail" size={15} /> <span data-copy-status>Email</span>
+          </button>
+          {profile.cv && (
+            <a href={profile.cv} class="btn">
+              <Icon name="file" size={15} /> CV
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <ManifoldEvolution height={420} />
       </div>
     </div>
-    <Surface/>
   </section>
-  <section id="about" class="section-row">
-    <h2>About Me</h2>
-    <div><p class="about-lede">What does a neural network remember between reading an input and producing an answer?</p>
-      <p class="body-text">As a {profile.degree} undergraduate at {profile.university}, I explore this question through small algorithmic tasks and hands-on Transformer implementations. I’m drawn to parity because I can trace the correct answer after each bit and ask where that information might be represented inside a model.</p>
+
+  <!-- RESEARCH -->
+  <section id="research" class="section-band">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title">Research Interests</h2>
+      </div>
+
+      <div class="focus-list">
+        {researchFocus.map((item) => (
+          <article class="focus-item">
+            <h3 class="focus-title">{item.title}</h3>
+            <p class="focus-summary">{item.summary}</p>
+          </article>
+        ))}
+      </div>
     </div>
   </section>
-  <section id="research" class="section-row">
-    <h2>Research Interests</h2>
-    <div class="interest-list">{interests.map(i => <div><h3>{i.title}</h3><p>{i.text}</p></div>)}</div>
-  </section>
-  <section id="projects" class="section-row">
-    <h2>Selected Projects</h2>
-    <div class="project-list">{projects.map(p => <article>
-      <p class="eyebrow">{p.category}</p>
-      <h3><a href={'/projects/' + p.slug + '/'}>{p.title}</a></h3>
-      <p>{p.summary}</p><a class="read-link" href={'/projects/' + p.slug + '/'} aria-label={'Read project notes on ' + p.title}>Read project notes</a>
-    </article>)}</div>
-  </section>
-  <section id="contact" class="section-row">
-    <h2>Contact</h2>
-    <div>
-      <div class="person flex items-center gap-3">
-        {profile.avatar ? <img class="avatar" src={profile.avatar} alt={profile.name} width="48" height="48"/> : <span class="avatar initials" aria-hidden="true">{initials}</span>}
-        <div><h3>{profile.name}</h3><p>{profile.university}</p></div>
+
+  <!-- BLOG -->
+  <section id="blog" class="section-band">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title">Writing</h2>
+        <a data-astro-prefetch href="/blog/" class="section-more">
+          All posts <Icon name="arrow-right" size={14} />
+        </a>
       </div>
-      <p class="body-text">If you’re working on interpretability or have a different way of thinking about these experiments, I’d love to hear from you.</p>
-      <div class="contact-links flex flex-wrap gap-x-6 gap-y-3"><a href={'mailto:' + profile.email}>{profile.email}</a><a href={profile.github}>GitHub profile</a></div>
+
+      {recentPosts.length > 0 ? (
+        <div class="post-list">
+          {recentPosts.map((post) => (
+            <a data-astro-prefetch href={`/blog/${post.id}/`} class="post-row">
+              <time class="post-date mono" datetime={post.data.pubDate.toISOString()}>
+                {formatDate(post.data.pubDate)}
+              </time>
+              <div class="post-body">
+                <h3 class="post-title">{post.data.title}</h3>
+                <p class="post-desc">{post.data.description}</p>
+              </div>
+              <span class="post-lang">{post.data.lang === 'zh' ? '中文' : 'EN'}</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-note">No posts yet.</p>
+      )}
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section id="projects" class="section-band">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title">Selected Projects</h2>
+      </div>
+
+      {projects.length > 0 ? (
+        <div class="projects-grid">
+          {projects.map((project) => (
+            <a data-astro-prefetch href={`/projects/${project.slug}/`} class="project-item">
+              <span class="project-cat">{project.category}</span>
+              <h3 class="project-title">{project.title}</h3>
+              <p class="project-summary">{project.summary}</p>
+              <span class="project-link">
+                Read notes <Icon name="arrow-right" size={13} />
+              </span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-note">No projects yet.</p>
+      )}
     </div>
   </section>
 </Layout>
+
+<style>
+  .hero-band {
+    padding-block: clamp(3rem, 6.5vw, 5.5rem) clamp(3.25rem, 6vw, 5rem);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.14fr);
+    gap: clamp(2.25rem, 5vw, 4rem);
+    align-items: center;
+  }
+
+  .hero-meta {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .hero-title {
+    margin-top: 0.55rem;
+    font-size: clamp(2.5rem, 4.8vw, 3.6rem);
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 1.75rem;
+  }
+
+  .hero-visual {
+    min-width: 0;
+  }
+
+  .section-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: color 0.15s ease;
+  }
+
+  .section-more:hover {
+    color: var(--ink);
+  }
+
+  .focus-list {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 62ch;
+  }
+
+  .focus-title {
+    font-size: 1.04rem;
+    font-weight: 600;
+    letter-spacing: -0.016em;
+    color: var(--ink);
+  }
+
+  .focus-summary {
+    margin-top: 0.5rem;
+    font-size: 0.93rem;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+  }
+
+  .empty-note {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+  }
+
+  /* Writing */
+  .post-list {
+    border-top: 1px solid var(--border);
+  }
+
+  .post-row {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr) auto;
+    gap: 0.6rem 1.75rem;
+    align-items: baseline;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-date {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .post-title {
+    font-size: 1.02rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    line-height: 1.4;
+    transition: color 0.15s ease;
+  }
+
+  .post-row:hover .post-title {
+    color: var(--accent-bright);
+  }
+
+  .post-desc {
+    margin-top: 0.3rem;
+    font-size: 0.89rem;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+
+  .post-lang {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+  }
+
+  /* Projects */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .project-item {
+    display: flex;
+    flex-direction: column;
+    padding: 1.4rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    transition: border-color 0.18s ease;
+  }
+
+  .project-item:hover {
+    border-color: var(--border-strong);
+  }
+
+  .project-cat {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .project-title {
+    margin-top: 0.45rem;
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: -0.018em;
+    color: var(--ink);
+    line-height: 1.35;
+    transition: color 0.15s ease;
+  }
+
+  .project-item:hover .project-title {
+    color: var(--accent-bright);
+  }
+
+  .project-summary {
+    margin-top: 0.55rem;
+    font-size: 0.91rem;
+    line-height: 1.68;
+    color: var(--ink-secondary);
+    flex: 1;
+  }
+
+  .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 1.1rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: color 0.15s ease;
+  }
+
+  .project-item:hover .project-link {
+    color: var(--ink);
+  }
+
+  @media (max-width: 920px) {
+    .hero-grid,
+    .projects-grid {
+      grid-template-columns: 1fr;
+    }
+    .post-row {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+    .post-lang {
+      display: none;
+    }
+  }
+</style>

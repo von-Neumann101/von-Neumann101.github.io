@@ -1,62 +1,268 @@
 ---
 import '../styles/global.css';
-import { profile } from '../data/profile';
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Icon from '../components/Icon.astro';
-interface Props { title: string; description: string }
-const {title, description} = Astro.props;
-const links = [['About', 'about'], ['Research', 'research'], ['Projects', 'projects'], ['Contact', 'contact']];
+import CommandPalette from '../components/CommandPalette.astro';
+import { profile } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'en' | 'zh';
+  ogType?: 'website' | 'article';
+}
+
+const {
+  title,
+  description = profile.tagline,
+  lang = 'en',
+  ogType = 'website',
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${profile.name}` : `${profile.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const pathname = Astro.url.pathname;
+
+const nav = [
+  { label: 'Home', href: '/', match: (p: string) => p === '/' },
+  { label: 'Papers', href: '/publications/', match: (p: string) => p.startsWith('/publications') || p.startsWith('/papers') },
+  { label: 'Blog', href: '/blog/', match: (p: string) => p.startsWith('/blog') },
+  { label: 'Projects', href: '/#projects', match: (p: string) => p.startsWith('/projects') },
+];
 ---
+
 <!doctype html>
-<html lang="en">
+<html lang={lang} data-theme="dark">
   <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <meta name="description" content={description}/>
-    <meta name="theme-color" content="#fbfaf8"/>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/>
-    <title>{title} · Research Notes</title>
+    <meta charset="utf-8" />
+    <!-- The browser needs the opt-in before a prerender can activate. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
+    <meta name="theme-color" content="#090a0d" />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <link rel="describedby" type="application/ld+json" href="/research.jsonld" />
+    <link rel="alternate" type="application/rss+xml" title={`${profile.name} · Research Blog`} href="/rss.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <title>{fullTitle}</title>
     <script is:inline>
-      try {
-        if (localStorage.getItem('academic-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-      } catch {}
+      // A prerender or a history entry can outlive the user's theme choice.
+      function syncTheme() {
+        try {
+          const saved = localStorage.getItem('site-theme');
+          const theme = saved === 'light' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="theme-color"]')
+            ?.setAttribute('content', theme === 'light' ? '#ffffff' : '#090a0d');
+        } catch {}
+      }
+      syncTheme();
+      document.addEventListener('prerenderingchange', syncTheme, { once: true });
+      window.addEventListener('pageshow', event => { if (event.persisted) syncTheme(); });
+      window.addEventListener('storage', event => { if (event.key === 'site-theme') syncTheme(); });
     </script>
   </head>
   <body id="top">
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">Skip to content</a>
+
     <header class="site-header">
-      <div class="wrap header-row">
-        <a href="/" class="brand"><span class="brand-mark"><Icon name="book" size={18}/></span>Research Notes</a>
-        <nav aria-label="Main navigation">{links.map(([label,id]) => <a href={'/#' + id}>{label}</a>)}</nav>
-        <button id="theme" hidden class="theme" aria-label="Dark mode" aria-pressed="false">
-          <span class="moon"><Icon name="moon" size={18}/></span><span class="sun"><Icon name="sun" size={18}/></span>
-        </button>
+      <div class="shell header-inner">
+        <a href="/" data-astro-prefetch="tap" class="brand-link" aria-label={profile.handle}>
+          <span class="brand-name">{profile.handle}</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          {nav.map((item) => (
+            <a
+              href={item.href}
+              data-astro-prefetch={item.href === '/' || item.href.startsWith('/#') ? 'tap' : 'hover'}
+              class="nav-link"
+              aria-current={item.match(pathname) ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            data-open-cmd
+            aria-label="Search (⌘K)"
+            title="Search (⌘K)"
+          >
+            <Icon name="search" size={16} />
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            data-theme-toggle
+            aria-label="Switch color theme"
+            title="Switch dark / light theme"
+          >
+            <span class="icon-sun"><Icon name="sun" size={16} /></span>
+            <span class="icon-moon"><Icon name="moon" size={16} /></span>
+          </button>
+        </div>
       </div>
     </header>
-    <main id="main" class="wrap"><slot/></main>
-    <footer class="wrap footer"><span>{profile.name} <span class="sep">/</span> Research Notes</span><a href="#top">Back to top</a></footer>
+
+    <main id="main" data-pagefind-body>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <span>{profile.name} · {profile.university}</span>
+        <div class="footer-right">
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
+          <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href={profile.orcid} target="_blank" rel="noopener noreferrer">ORCID</a>
+          <a href="/rss.xml">RSS</a>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+
+    <CommandPalette />
+
+    <style>
+      .site-footer {
+        border-top: 1px solid var(--border);
+        margin-top: 2rem;
+        padding-block: 1.75rem;
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+      }
+
+      .footer-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1.25rem;
+      }
+
+      .footer-right a:hover {
+        color: var(--ink);
+      }
+
+      .toast {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 95;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--ink);
+        background: var(--surface-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: 7px;
+        box-shadow: var(--shadow-modal);
+      }
+    </style>
+
     <script>
-      const button = document.querySelector<HTMLButtonElement>('#theme');
-      if (button) {
-        const root = document.documentElement;
-        const sync = () => {
-          button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'dark' ? '#191820' : '#fbfaf8');
-        };
-        sync();
-        button.hidden = false;
-        button.addEventListener('click', () => {
-          root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-          try { localStorage.setItem('academic-theme', root.dataset.theme); } catch {}
-          sync();
-        });
-        window.addEventListener('storage', event => {
-          if (event.key === 'academic-theme' || event.key === null) {
-            root.dataset.theme = event.newValue === 'dark' ? 'dark' : 'light';
-            sync();
+      const root = document.documentElement;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      const toastEl = document.querySelector<HTMLElement>('[data-toast]');
+      let toastTimer: number | undefined;
+
+      const showToast = (msg: string) => {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toastEl.hidden = true;
+        }, 2200);
+      };
+
+      const applyTheme = (theme: 'dark' | 'light') => {
+        root.dataset.theme = theme;
+        metaTheme?.setAttribute('content', theme === 'light' ? '#ffffff' : '#090a0d');
+        try {
+          localStorage.setItem('site-theme', theme);
+        } catch {}
+      };
+
+      const toggleTheme = () => {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        applyTheme(next);
+      };
+
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+        btn.addEventListener('click', toggleTheme)
+      );
+      window.addEventListener('toggle-site-theme', toggleTheme);
+      window.addEventListener('site-toast', (e) => {
+        const msg = (e as CustomEvent<string>).detail;
+        if (msg) showToast(msg);
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-copy-text]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.copyText ?? '';
+          const label = btn.dataset.copyLabel ?? 'Text';
+          const status = btn.querySelector<HTMLElement>('[data-copy-status]');
+          const prev = status?.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(text);
+            if (status) status.textContent = 'Copied';
+            showToast(`${label} copied`);
+            window.setTimeout(() => {
+              if (status && prev) status.textContent = prev;
+            }, 1600);
+          } catch {
+            showToast('Clipboard permission unavailable');
           }
         });
-      }
+      });
+
+      document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+        if (pre.querySelector('.code-copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = 'Copied';
+            window.setTimeout(() => {
+              btn.textContent = 'Copy';
+            }, 1500);
+          } catch {}
+        });
+        pre.appendChild(btn);
+      });
     </script>
   </body>
 </html>

@@ -1,27 +1,54 @@
+export interface ResearchFocus {
+  index: string;
+  title: string;
+  summary: string;
+  tags: string[];
+}
+
 export interface Profile {
   name: string;
+  handle: string;
+  role: string;
   university: string;
-  degree: string;
+  location: string;
+  status: string;
   email: string;
   github: string;
+  orcid: string;
+  googleScholar: string | null;
+  openreview: string | null;
+  x: string | null;
   avatar: string | null;
   cv: string | null;
+  tagline: string;
+  bio: string;
 }
 
 export const profile: Profile = {
-  name: 'Your Name',
+  name: 'Enquan Zhang',
+  handle: 'von-Neumann101',
+  role: 'Undergraduate in Digital Media Technology',
   university: 'Beijing University of Posts and Telecommunications',
-  degree: 'Digital Media Technology',
-  email: 'your.name@example.com',
+  location: 'Beijing, CN',
+  status: 'Mechanistic Interpretability',
+  email: 'zhenqu101.ai@gmail.com',
   github: 'https://github.com/von-Neumann101',
+  orcid: 'https://orcid.org/0009-0003-6331-2378',
+  googleScholar: null,
+  openreview: null,
+  x: null,
   avatar: null,
   cv: null,
+  tagline: 'Mechanistic Interpretability.',
+  bio: 'Enquan Zhang · Beijing University of Posts and Telecommunications.',
 };
 
-export const initials = profile.name.trim().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase();
-
-export const interests = [
-  { title: 'Mechanistic Interpretability', text: 'Which internal computations does a model need to produce a particular answer?' },
-  { title: 'Algorithmic Reasoning', text: 'How do sequence models keep track of state while counting, adding, or reading a string?' },
-  { title: 'Neural Representations', text: 'How is information organized across layers, and when do different models encode the same variable?' },
+export const researchFocus: ResearchFocus[] = [
+  {
+    index: '01',
+    title: 'Mechanistic Interpretability',
+    summary:
+      'Understanding how neural networks represent features, compose internal computations, and organize information across layers.',
+    tags: ['Mechanistic Interpretability'],
+  },
 ];

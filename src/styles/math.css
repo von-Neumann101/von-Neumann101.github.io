@@ -1,0 +1,21 @@
+@import "katex/dist/katex.min.css";
+
+/* KaTeX */
+.katex {
+  font-size: 1.03em;
+  color: var(--ink);
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.85rem 1rem;
+  margin-block: 1.4rem !important;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.katex-display > .katex {
+  white-space: nowrap;
+}

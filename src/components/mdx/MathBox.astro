@@ -1,0 +1,31 @@
+---
+interface Props {
+  kind?: 'theorem' | 'lemma' | 'proposition' | 'definition' | 'remark' | 'proof' | 'note';
+  label?: string;
+  title?: string;
+}
+
+const { kind = 'theorem', label, title } = Astro.props;
+
+const defaultLabels: Record<NonNullable<Props['kind']>, string> = {
+  theorem: 'Theorem',
+  lemma: 'Lemma',
+  proposition: 'Proposition',
+  definition: 'Definition',
+  remark: 'Remark',
+  proof: 'Proof Sketch',
+  note: 'Note',
+};
+
+const displayLabel = label ?? defaultLabels[kind];
+---
+
+<aside class="math-box" data-kind={kind}>
+  <div class="math-box-head">
+    <span class="math-box-kind">{displayLabel}</span>
+    {title && <span class="math-box-title">{title}</span>}
+  </div>
+  <div class="math-box-body">
+    <slot />
+  </div>
+</aside>

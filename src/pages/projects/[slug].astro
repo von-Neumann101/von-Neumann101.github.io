@@ -1,32 +1,214 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import {projects, type Project} from '../../data/projects';
+import Icon from '../../components/Icon.astro';
+import { projects, type Project } from '../../data/projects';
+
 export function getStaticPaths() {
-  return projects.map(project => ({ params: {slug: project.slug}, props: {project} }));
+  return projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
 }
-interface Props { project: Project }
-const {project} = Astro.props;
-const other = projects.find(p => p.slug !== project.slug);
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const others = projects.filter((p) => p.slug !== project.slug);
 ---
-<Layout title={project.title} description={project.summary}>
-  <article class="detail">
-    <a href="/#projects" class="read-link">All projects</a>
-    <header class="detail-header">
-      <p class="eyebrow intro-label">{project.category}</p>
-      <h1>{project.title}</h1><p class="about-lede">{project.summary}</p>
-    </header>
-    <section><h2>Guiding question</h2><blockquote>{project.question}</blockquote></section>
-    {project.sections.map((section, index) => <section>
-      <h2>{section.title}</h2>
-      {section.paragraphs.map(p => <p>{p}</p>)}
-      {index === 0 && <table class="worked-example">
-        <caption>{project.example.caption}</caption>
-        <thead><tr>{project.example.columns.map(label => <th scope="col">{label}</th>)}</tr></thead>
-        <tbody>{project.example.rows.map(([label, ...cells]) => <tr>
-          <th scope="row">{label}</th>{cells.map(cell => <td>{cell}</td>)}
-        </tr>)}</tbody>
-      </table>}
-    </section>)}
-    {other && <aside class="related"><p class="eyebrow">Another project</p><a href={'/projects/' + other.slug + '/'}>{other.title}</a></aside>}
+
+<Layout title={project.title} description={project.summary} ogType="article">
+  <article class="project-page">
+    <div class="shell project-inner">
+      <a href="/#projects" class="back-link">← Projects</a>
+
+      <header class="project-header">
+        <div class="project-meta">
+          <span>{project.category}</span>
+          <span>·</span>
+          <span class="tabular">{project.year}</span>
+        </div>
+        <h1 class="project-h1">{project.title}</h1>
+        <p class="project-lead">{project.summary}</p>
+      </header>
+
+      <div class="prose project-body">
+        <aside class="math-box" data-kind="note">
+          <div class="math-box-head">
+            <span class="math-box-kind">Guiding Question</span>
+          </div>
+          <div class="math-box-body">
+            <p>{project.question}</p>
+          </div>
+        </aside>
+
+        <section>
+          <h2>Worked Example</h2>
+          <div class="table-wrap panel">
+            <table>
+              <caption>{project.example.caption}</caption>
+              <thead>
+                <tr>
+                  {project.example.columns.map((c) => <th>{c}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {project.example.rows.map((row) => (
+                  <tr>
+                    {row.map((cell, i) => (i === 0 ? <td class="mono">{cell}</td> : <td>{cell}</td>))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {project.sections.map((section) => (
+          <section>
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((p) => <p>{p}</p>)}
+          </section>
+        ))}
+      </div>
+
+      {others.length > 0 && (
+        <aside class="other-projects">
+          <h2 class="other-heading">More Projects</h2>
+          <div class="other-list">
+            {others.map((other) => (
+              <a href={`/projects/${other.slug}/`} class="panel panel-interactive other-card">
+                <span class="other-cat">{other.category}</span>
+                <span class="other-title">{other.title}</span>
+                <span class="other-go">Read notes <Icon name="arrow-right" size={13} /></span>
+              </a>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
   </article>
 </Layout>
+
+<style>
+  .project-page {
+    padding-block: clamp(2.5rem, 4.5vw, 4rem) 4rem;
+  }
+
+  .project-inner {
+    max-width: 780px;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    margin-bottom: 1.3rem;
+  }
+
+  .back-link:hover {
+    color: var(--ink);
+  }
+
+  .project-header {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .project-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .project-h1 {
+    margin-top: 0.75rem;
+    font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  .project-lead {
+    margin-top: 0.85rem;
+    font-size: 1.01rem;
+    line-height: 1.72;
+    color: var(--ink-secondary);
+  }
+
+  .project-body {
+    margin-top: 2rem;
+    max-width: none;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 1rem;
+  }
+
+  .table-wrap table {
+    margin: 0;
+  }
+
+  .table-wrap caption {
+    caption-side: top;
+    text-align: left;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-elevated);
+  }
+
+  .other-projects {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .other-heading {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .other-list {
+    margin-top: 0.9rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .other-card {
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .other-cat {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .other-title {
+    font-size: 1.04rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .other-card:hover .other-title {
+    color: var(--accent-bright);
+  }
+
+  .other-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin-top: 0.25rem;
+  }
+</style>

@@ -1,9 +1,36 @@
 import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
+import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+
+// The installed MDX integration reads plugin lists directly, while Astro's
+// Markdown renderer accepts a unified processor. Keep both paths in sync.
+const math = { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] };
 
 export default defineConfig({
   site: 'https://von-neumann101.github.io',
   output: 'static',
   trailingSlash: 'always',
-  vite: { plugins: [tailwindcss()] },
+  // Only marked internal links participate. Astro falls back to a normal
+  // prefetch on browsers without the Speculation Rules API.
+  prefetch: { defaultStrategy: 'hover' },
+  experimental: { clientPrerender: true },
+  integrations: [mdx(math), sitemap()],
+  markdown: {
+    processor: unified(math),
+    shikiConfig: {
+      themes: {
+        light: 'github-light-default',
+        dark: 'github-dark-default',
+      },
+      defaultColor: false,
+      wrap: false,
+    },
+  },
+  vite: {
+    plugins: [tailwindcss()],
+  },
 });

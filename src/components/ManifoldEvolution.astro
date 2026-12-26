@@ -1,0 +1,631 @@
+---
+import { renderToString } from 'katex';
+import '../styles/math.css';
+import mathItalic from 'katex/dist/fonts/KaTeX_Math-Italic.woff2?url';
+import mathRegular from 'katex/dist/fonts/KaTeX_Main-Regular.woff2?url';
+import { profile, variances } from './manifold';
+import Icon from './Icon.astro';
+
+interface Props {
+  height?: number;
+}
+
+const { height = 420 } = Astro.props;
+const formula = renderToString(String.raw`x_{1:n}\;\longmapsto\; P_{\theta}(Y_{1:h}\mid x_{1:n})`);
+const labels = ['Input', 'Layer 1', 'Layer 2', 'Layer 3', 'Output'];
+const captions = ['Block order', 'Prefix mean', 'Order signal', 'History response', 'Output spread'];
+const descriptions = [
+  'Two equal-length blocks of opposite signs are appended to the same prefix.',
+  'The running means take opposite paths and both return to zero.',
+  'Averaging the whole path preserves a signed order signal in the long-prompt limit.',
+  'At zero imbalance the readout vanishes, but its slope on the reference history changes sign.',
+  'Limit density of the V₊ minus V₋ count divided by √n, with slope τ = 40,000. The spread changes while single-token marginals stay the same.',
+];
+
+function formulaAt(stage: number, reversed: boolean) {
+  const sign = reversed ? '-' : '+';
+  const signal = profile(2, false, 1).toFixed(4);
+  const v = variances[Number(reversed)].toFixed(3);
+  return renderToString([
+    reversed ? 'C_-^{2k}\\, C_+^{2k}' : 'C_+^{2k}\\, C_-^{2k}',
+    '\\bar c_n = 0',
+    `q_{\\infty} \\approx ${sign}${signal}`,
+    `\\partial_\\xi o(q,0) ${reversed ? '<' : '>'} 0`,
+    `v_{${sign}} \\approx ${v}`,
+  ][stage]);
+}
+
+// A common scale for the two orders within each plot. Only the final
+// horizontal axis is a count difference, scaled by the square root of n.
+function trace(stage: number, reversed: boolean) {
+  const output = stage === 4;
+  const y0 = output ? 60 : 32;
+  const peak = [1, 1 / 7, 0.019, profile(3, false, 0), profile(4, true, 0.5)][stage];
+  const y = (s: number) => (y0 - (output ? 55 : 25) * profile(stage, reversed, s) / peak).toFixed(2);
+  if (stage === 0) return `M2,${y(0)}H68V${y(1)}H134`;
+  return Array.from({ length: 67 }, (_, j) => `${j ? 'L' : 'M'}${2 + j * 2},${y(j / 66)}`).join('');
+}
+---
+
+<!-- Discover the two visible math fonts after the render-blocking styles. -->
+<link rel="preload" href={mathRegular} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low" />
+<link rel="preload" href={mathItalic} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low" />
+
+<!-- Decode the full-resolution sprite once, ahead of its first use by the
+     five thumbnails and the fallback. CSS still works without JavaScript. -->
+<script is:inline>
+  {
+    const atlas = new Image();
+    atlas.decoding = 'async';
+    atlas.src = '/manifold-stages.webp';
+    atlas.decode?.().catch(() => {});
+  }
+</script>
+
+<figure class="manifold-frame panel" aria-label="An illustrative three-layer Transformer. The solid curve shows the selected block order and the dashed curve shows the opposite order." data-manifold-stage>
+  <div class="mf-viewport" style={`--stage-h: ${height}px`}>
+    <div class="mf-top">
+      <span class="mf-formula" set:html={formula} />
+      <div class="mf-actions">
+        <button
+          type="button"
+          data-swap-btn
+          aria-pressed="false"
+          aria-label="Reverse input order"
+          title="Swap the final two blocks of the prompt"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h18l-4-4M21 17H3l4 4" />
+          </svg>
+        </button>
+        <button type="button" data-auto-btn aria-label="Pause animation" title="Pause animation">
+          <span class="ico-pause"><Icon name="pause" size={14} /></span>
+          <span class="ico-play"><Icon name="play" size={14} /></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mf-readout">
+      {captions.map((caption, i) => (
+        <div class="mf-metric" data-metric={i} hidden={i !== labels.length - 1} title={descriptions[i]}>
+          <div class="mf-key">
+            <span class="mf-caption">{caption}</span>
+            <span class="mf-value mf-plus" set:html={formulaAt(i, false)} />
+            <span class="mf-value mf-minus" set:html={formulaAt(i, true)} />
+          </div>
+          <svg class="mf-plot" viewBox="0 0 136 64" fill="none" role="img" aria-label={descriptions[i]}>
+            <path d={i === 4 ? 'M1 60H135 M68 3V62' : 'M1 32H135'} stroke="currentColor" opacity="0.32" />
+            <path class="mf-trace mf-forward" d={trace(i, false)} />
+            <path class="mf-trace mf-reverse" d={trace(i, true)} />
+          </svg>
+        </div>
+      ))}
+      <div class="mf-legend" aria-hidden="true">
+        <span class="mf-forward">C₊ C₋</span>
+        <span class="mf-reverse">C₋ C₊</span>
+      </div>
+    </div>
+
+    <div class="mf-space">
+      <div class="mf-object">
+        <canvas
+          data-manifold-canvas
+          role="img"
+          aria-label="A folded plot of a three-layer Transformer example. Each stage maps the selected curve onto the surface. Drag to rotate or double-click to reset."
+        ></canvas>
+      </div>
+    </div>
+
+    <div class="mf-rail" role="group" aria-label="Inspect a stage">
+      {labels.map((label, i) => (
+        <button
+          type="button"
+          class="mf-step"
+          aria-label={`Pause at ${label.toLowerCase()}`}
+          aria-current={i === labels.length - 1 ? 'step' : undefined}
+          data-step={i}
+        >
+          <span class="mf-thumb" style={`--stage: ${i}`} aria-hidden="true"></span>
+          {label}
+        </button>
+      ))}
+    </div>
+  </div>
+</figure>
+
+<style>
+  .manifold-frame {
+    container-type: inline-size;
+    overflow: hidden;
+    margin: 0;
+    --stage: 4;
+    --order: 0%;
+  }
+
+  .manifold-frame[data-reversed] { --order: 100%; }
+
+  .mf-viewport {
+    position: relative;
+    height: var(--stage-h);
+    height: min(var(--stage-h), max(310px, 91cqi));
+    user-select: none;
+  }
+
+  .mf-top, .mf-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .mf-top {
+    position: relative;
+    z-index: 1;
+    justify-content: space-between;
+    padding: 0.6rem 0.7rem 0 1.2rem;
+    pointer-events: none;
+  }
+
+  .mf-formula {
+    font-size: clamp(0.84rem, 3cqi, 1rem);
+    color: var(--ink-secondary);
+    line-height: 1;
+  }
+
+  .mf-formula :global(.katex) { color: inherit; }
+
+  .mf-actions button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .mf-actions button:hover, .mf-actions button[aria-pressed='true'] {
+    background-color: var(--accent-soft);
+    color: var(--accent-bright);
+  }
+
+  .ico-pause, [data-paused] .ico-play { display: flex; }
+  .ico-play, [data-paused] .ico-pause { display: none; }
+
+  .mf-metric[hidden] { display: none; }
+
+  .mf-readout {
+    position: absolute;
+    top: 42%;
+    left: 5.6%;
+    width: 26%;
+    transform: translateY(-50%);
+  }
+
+  .mf-caption {
+    display: block;
+    color: var(--ink-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    margin-bottom: 0.3rem;
+  }
+
+  .mf-value {
+    display: block;
+    color: var(--ink);
+    font-size: 0.96rem;
+    line-height: 1.7;
+    white-space: nowrap;
+  }
+
+  .manifold-frame:not([data-reversed]) .mf-minus,
+  .manifold-frame[data-reversed] .mf-plus { display: none; }
+
+  .mf-plot {
+    width: 100%;
+    display: block;
+    margin: .85rem 0 .65rem;
+    color: var(--ink-secondary);
+    overflow: visible;
+  }
+
+  .mf-forward, .mf-reverse {
+    color: var(--ink-secondary);
+    stroke-dasharray: 4 4;
+    stroke-width: 1.35;
+    --rule: dashed;
+  }
+
+  .manifold-frame:not([data-reversed]) .mf-forward,
+  .manifold-frame[data-reversed] .mf-reverse {
+    color: var(--accent-bright);
+    stroke-dasharray: none;
+    stroke-width: 2;
+    --rule: solid;
+  }
+
+  .mf-trace {
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .mf-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .mf-legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+  }
+
+  .mf-legend span::before {
+    content: '';
+    width: 1.05rem;
+    border-top: 1.5px var(--rule) currentColor;
+  }
+
+  .mf-space {
+    position: absolute;
+    inset: 31px 1% 87px 31%;
+  }
+
+  .mf-object {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 1;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  /* Both rows are stills from the same renderer. They also serve as the
+     initial image and let the stage controls work without WebGL. */
+  .mf-thumb, .manifold-frame:not([data-live]) .mf-object {
+    background-image: url('/manifold-stages.webp');
+    background-size: 500% 200%;
+    background-position: calc(25% * var(--stage)) var(--order);
+    background-repeat: no-repeat;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-live] canvas {
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  [data-live] canvas:active { cursor: grabbing; }
+
+  .mf-rail {
+    position: absolute;
+    bottom: 0.55rem;
+    --side: 5.5cqi;
+    inset-inline: var(--side);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .mf-step {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    gap: 0.25rem;
+    padding-bottom: 0.6rem;
+    color: var(--ink-secondary);
+    font-size: clamp(0.65rem, 2.3cqi, 0.75rem);
+    line-height: 1.35;
+    cursor: pointer;
+  }
+
+  .mf-thumb {
+    width: clamp(32px, 9cqi, 44px);
+    aspect-ratio: 1;
+    opacity: 0.88;
+  }
+
+  .mf-step:is(:hover, :focus-visible, [aria-current]) { color: var(--ink); }
+  .mf-step:is(:hover, :focus-visible, [aria-current]) .mf-thumb {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  .mf-rail::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(10% + 20% * var(--stage));
+    --offset: calc(var(--cursor, var(--stage)) - var(--stage));
+    --step-width: calc((100cqi - 2 * var(--side)) / 5);
+    transform: translateX(calc(var(--step-width) * var(--offset) - 50%));
+    width: 1.35rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent-bright);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mf-thumb { transition: opacity 0.25s, transform 0.25s; }
+  }
+
+  @container (max-width: 480px) {
+    .mf-viewport {
+      height: clamp(344px, 103cqi, var(--stage-h));
+    }
+    .mf-formula { display: none; }
+    .mf-top { justify-content: flex-end; padding: 0.4rem 0.3rem 0; }
+    .mf-readout { top: 0.7rem; left: 4%; width: calc(94% - 78px); transform: none; }
+    .mf-metric:not([hidden]) { display: flex; align-items: flex-start; justify-content: space-between; }
+    .mf-caption { font-size: 0.72rem; margin-bottom: 0; }
+    .mf-value { font-size: clamp(0.73rem, 3.5cqi, 0.9rem); }
+    .mf-plot { width: min(42%, 114px); margin: 0; align-self: flex-start; }
+    .mf-legend {
+      position: absolute;
+      top: 3.05rem;
+      left: 0;
+      width: 6.9rem;
+      font-size: 0.68rem;
+    }
+    .mf-legend span::before { width: 0.75rem; }
+    .mf-space { inset: 72px 0 77px; }
+    .mf-rail { --side: 2.5cqi; }
+  }
+</style>
+
+<script>
+  import { canvasLoop } from './canvasLoop';
+  import { createSurface, poseAt } from './manifold';
+  import GpuStart from './gpuStart.worker.ts?worker&inline';
+
+  // Limit this to the first visible render in the tab. Storage, workers
+  // and OffscreenCanvas are optional, including in restricted browsers.
+  function warmDriver() {
+    if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') return;
+    try {
+      if (sessionStorage.getItem('gpu-ready')) return;
+      const startedAt = performance.now();
+      const worker = new GpuStart();
+      return new Promise<void>(resolve => {
+        let observer: PerformanceObserver | undefined;
+        const finish = () => {
+          clearTimeout(timeout);
+          observer?.disconnect();
+          worker.terminate();
+          resolve();
+        };
+        const timeout = window.setTimeout(finish, 600);
+        worker.onerror = finish;
+        worker.onmessage = ({ data }) => {
+          // Fast starts can proceed directly. On a slow driver start the
+          // compositor may still be busy, so give the page its first paint.
+          if (!data || performance.now() - startedAt < 80 ||
+              !window.PerformanceObserver?.supportedEntryTypes?.includes('paint') ||
+              performance.getEntriesByType('paint').length) return finish();
+          observer = new PerformanceObserver(finish);
+          observer.observe({ type: 'paint', buffered: true });
+        };
+      });
+    } catch { /* Continue with direct WebGL initialization. */ }
+  }
+
+  function initManifold(root: HTMLElement) {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-manifold-canvas]')!;
+    const play = root.querySelector<HTMLButtonElement>('[data-auto-btn]')!;
+    const swap = root.querySelector<HTMLButtonElement>('[data-swap-btn]')!;
+    const rail = root.querySelector<HTMLElement>('.mf-rail')!;
+    const metrics = root.querySelectorAll<HTMLElement>('[data-metric]');
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Leave the full-size still in place until the canvas is visible and ready.
+    let scene: Awaited<ReturnType<typeof createSurface>> | undefined;
+    let starting = false;
+    let generation = 0;
+    let reduceMotion = reduced.matches;
+    let playing = !reduceMotion;
+    let reversed = false;
+    let stage = playing ? 0 : steps.length - 1;
+    let pose = poseAt(stage, reversed);
+    let transition: { from: number[]; to: number[]; duration: number; manual: boolean } | undefined;
+    let elapsed = 0;
+    let clock = 0;
+    let yaw = 0;
+    let pitch = 0;
+    let previous = 0;
+    let size = 0;
+    // The desktop hero is above the fold. For stacked mobile layouts,
+    // deep links and prerendering, wait for an actual intersection.
+    const early = !document.hidden && !location.hash && matchMedia('(min-width: 921px)').matches;
+    const warming = early ? warmDriver() : undefined;
+    let visible = false;
+    const queue = canvasLoop(root, paint, active => {
+      previous = 0;
+      visible = active;
+      if (active && scene === undefined && !starting) void start();
+    });
+    let current = steps.length - 1;
+
+    function highlight(position: number) {
+      rail.style.setProperty('--cursor', String(position));
+      const next = Math.round(position);
+      if (current === next) return;
+      metrics[current].hidden = true;
+      steps[current].removeAttribute('aria-current');
+      current = next;
+      root.style.setProperty('--stage', String(current));
+      metrics[current].hidden = false;
+      steps[current].setAttribute('aria-current', 'step');
+    }
+
+    function moveTo(index: number, manual: boolean) {
+      stage = index;
+      elapsed = 0;
+      const to = poseAt(stage, reversed);
+      if (!scene || reduceMotion) {
+        transition = undefined;
+        pose = to;
+      } else {
+        transition = { from: pose.slice(), to, duration: manual ? 0.65 : 1.35, manual };
+      }
+      if (!transition || manual) highlight(stage);
+    }
+
+    const holdTime = () => stage === steps.length - 1 ? 2.45 : 1.35;
+
+    async function start() {
+      const id = generation;
+      starting = true;
+      await (early ? warming : warmDriver());
+      if (id !== generation) return;
+      if (!visible) {
+        starting = false;
+        return;
+      }
+      const result = await createSurface(canvas).catch(() => null);
+      if (id !== generation) {
+        result?.dispose();
+        return;
+      }
+      scene = result;
+      starting = false;
+      if (scene) {
+        try { sessionStorage.setItem('gpu-ready', '1'); } catch {}
+      }
+      if (visible) paint(performance.now());
+    }
+
+    function paint(now: number) {
+      if (!size) return;
+      if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
+      if (scene === undefined) {
+        if (!starting) void start();
+        return;
+      }
+      const dt = previous ? (now - previous) / 1000 : 0;
+      previous = now;
+      if (!scene || reduceMotion) {
+        if (playing) {
+          elapsed += dt;
+          if (elapsed >= holdTime() + 1.35) moveTo((stage + 1) % steps.length, false);
+          queue((holdTime() + 1.35 - elapsed) * 1000);
+        }
+      } else if (playing || transition?.manual) {
+        const delta = Math.min(dt, 0.12);
+        elapsed += delta;
+        if (playing) clock += delta;
+        if (transition) {
+          const { from, to, duration } = transition;
+          const t = Math.min(elapsed / duration, 1);
+          const eased = t * t * (3 - 2 * t);
+          for (let i = 0; i < pose.length; i++) {
+            pose[i] = from[i] + (to[i] - from[i]) * eased;
+          }
+          // Follow each forward morph. Wrap directly from Output to Input.
+          if (!transition.manual) {
+            if (stage > 0) highlight(stage - 1 + eased);
+            else if (t >= 0.5) highlight(0);
+          }
+          if (t === 1) {
+            transition = undefined;
+            elapsed = 0;
+          }
+        } else if (elapsed >= holdTime()) {
+          moveTo((stage + 1) % steps.length, false);
+        }
+        if (playing || transition) queue();
+      }
+      if (scene) {
+        scene.draw(pose, yaw + 0.065 * Math.sin(clock * 0.72), pitch + 0.04 * Math.sin(clock * 0.93), !!transition);
+        if (!root.hasAttribute('data-live')) root.setAttribute('data-live', '');
+      }
+    }
+
+    function setPlaying(on: boolean) {
+      playing = on;
+      play.toggleAttribute('data-paused', !playing);
+      play.title = playing ? 'Pause animation' : 'Play animation';
+      play.setAttribute('aria-label', play.title);
+      previous = 0;
+      queue();
+    }
+
+    play.addEventListener('click', () => setPlaying(!playing));
+    swap.addEventListener('click', () => {
+      reversed = !reversed;
+      root.toggleAttribute('data-reversed', reversed);
+      swap.setAttribute('aria-pressed', String(reversed));
+      moveTo(stage, true);
+      previous = 0;
+      queue();
+    });
+    steps.forEach((step, i) => step.addEventListener('click', () => {
+      moveTo(i, true);
+      setPlaying(false);
+    }));
+
+    let drag: { id: number; x: number; y: number; yaw: number; pitch: number } | undefined;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!scene || !e.isPrimary || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, pitch };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (drag?.id !== e.pointerId) return;
+      yaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+      pitch = drag.pitch + (e.clientY - drag.y) * 0.01;
+      queue();
+    });
+    canvas.addEventListener('lostpointercapture', () => { drag = undefined; });
+    canvas.addEventListener('dblclick', () => {
+      yaw = pitch = 0;
+      queue();
+    });
+
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      generation++;
+      starting = false;
+      scene = null;
+      root.removeAttribute('data-live');
+      moveTo(stage, false);
+      queue();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      scene = undefined;
+      previous = 0;
+      queue();
+    });
+
+    const resize = new ResizeObserver(([entry]) => {
+      size = Math.round(entry.contentRect.width) * 2;
+      queue();
+    });
+    const motion = (event: MediaQueryListEvent) => {
+      reduceMotion = event.matches;
+      if (reduceMotion) moveTo(stage, false);
+      setPlaying(!reduceMotion);
+    };
+
+    highlight(stage);
+    setPlaying(playing);
+    resize.observe(canvas);
+    reduced.addEventListener('change', motion);
+    document.addEventListener('astro:before-swap', () => {
+      generation++;
+      resize.disconnect();
+      scene?.dispose();
+      reduced.removeEventListener('change', motion);
+    }, { once: true });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-manifold-stage]').forEach(initManifold);
+</script>

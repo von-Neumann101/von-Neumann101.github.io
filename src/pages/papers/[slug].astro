@@ -1,0 +1,571 @@
+---
+import katex from 'katex';
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/math.css';
+import Icon from '../../components/Icon.astro';
+import { getCollection } from 'astro:content';
+import { publicPapers, type Paper } from '../../data/papers';
+
+export function getStaticPaths() {
+  return publicPapers.map((paper) => ({
+    params: { slug: paper.slug },
+    props: { paper },
+  }));
+}
+
+interface Props {
+  paper: Paper;
+}
+
+const { paper } = Astro.props;
+
+const relatedPosts = (
+  await getCollection('blog', ({ data }) => !data.draft && data.paperSlug === paper.slug)
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const tex = (expr: string) =>
+  katex.renderToString(expr, { displayMode: true, throwOnError: false });
+
+const eqOmega = tex('\\Omega_m(a, b) = R_m(b)\\,W_m(a) - R_m(a)\\,W_m(b)');
+const eqThm1 = tex(
+  '\\partial_\\lambda S_k = f_{A_k}(m_k) + \\sum_{j < k} \\frac{U(k, j + 1)}{j}\\,\\Omega_{m_j}\\!\\left(A_j, p^{\\lambda}_{j+1}\\right) + E_k'
+);
+const eqThm2 = tex(
+  'c\\min(1, d) - \\frac{C}{\\sqrt{n}} \\;\\le\\; \\mathrm{TV}(Q_x, Q_{x\'}) \\;\\le\\; C\\min(1, d) + \\frac{C}{\\sqrt{n}}, \\qquad d = \\sqrt{d_0^2 + d_1^2}'
+);
+const eqTwoPaths = tex(
+  '\\bar{z}(x^+) = -\\bar{z}(x^-) = \\frac{1}{n}\\sum_{j=1}^{n} z_j(x^+) = \\sum_{j=N+1}^{2N} \\frac{1}{j} \\;\\longrightarrow\\; \\ln 2'
+);
+---
+
+<Layout title={paper.shortTitle} description={paper.tldr} ogType="article">
+  <article class="paper-page">
+    <!-- HEADER (Poster-QR & Conference Ready) -->
+    <header class="paper-hero">
+      <div class="shell paper-hero-inner">
+        <a data-astro-prefetch href="/publications/" class="back-link">← Papers</a>
+
+        <div class="paper-badges">
+          <span class="tag tag-accent">{paper.venueBadge}</span>
+          <span class="badge-meta">{paper.venue}</span>
+          {paper.doi && <span class="badge-meta tabular">DOI {paper.doi}</span>}
+        </div>
+
+        <h1 class="paper-h1">{paper.title}</h1>
+
+        <div class="paper-author-list">
+          {paper.authors.map((author) => (
+            <div class="author-chip">
+              {author.url ? (
+                <a href={author.url} target="_blank" rel="noopener noreferrer" class="author-name">
+                  {author.name}
+                </a>
+              ) : (
+                <span class="author-name">{author.name}</span>
+              )}
+              {author.affiliation && <span class="author-affil">{author.affiliation}</span>}
+            </div>
+          ))}
+        </div>
+
+        <div class="paper-cta">
+          {paper.pdfUrl && (
+            <a href={paper.pdfUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              <Icon name="file" size={15} /> Read PDF
+            </a>
+          )}
+          {paper.zenodoUrl && (
+            <a href={paper.zenodoUrl} target="_blank" rel="noopener noreferrer" class="btn">
+              <Icon name="external" size={15} /> Zenodo Record
+            </a>
+          )}
+          {paper.doiUrl && (
+            <a href={paper.doiUrl} target="_blank" rel="noopener noreferrer" class="btn">
+              <Icon name="arrow-up-right" size={15} /> DOI
+            </a>
+          )}
+          {paper.codeUrl && (
+            <a href={paper.codeUrl} target="_blank" rel="noopener noreferrer" class="btn">
+              <Icon name="github" size={15} /> Code
+            </a>
+          )}
+          <button
+            type="button"
+            class="btn"
+            data-copy-text={paper.bibtex}
+            data-copy-label="BibTeX"
+          >
+            <Icon name="copy" size={14} /> <span data-copy-status>Copy BibTeX</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ABSTRACT & TL;DR -->
+    <section class="section-band">
+      <div class="shell paper-two-col">
+        <h2 class="section-title">Abstract</h2>
+        <div class="paper-body-col">
+          <div class="tldr-box">
+            <span class="tldr-label">TL;DR</span>
+            <p>{paper.tldr}</p>
+          </div>
+          <p class="abstract-text">{paper.abstract}</p>
+          <div class="kw-row">
+            {paper.keywords.map((k) => <span class="tag">{k}</span>)}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE THEORETICAL RESULTS -->
+    {paper.slug === 'layerwise-input-geometry' && (
+      <section class="section-band">
+        <div class="shell">
+          <div class="section-head">
+            <h2 class="section-title">Mathematical Structure</h2>
+          </div>
+
+          <div class="highlights-grid">
+            {paper.highlights.map((h) => (
+              <div class="panel hl-card">
+                <h3 class="hl-title">{h.title}</h3>
+                <p class="hl-detail">{h.detail}</p>
+              </div>
+            ))}
+          </div>
+
+          <div class="equations-stack">
+            <div class="math-box" data-kind="definition">
+              <div class="math-box-head">
+                <span class="math-box-kind">Equation (3)</span>
+                <span class="math-box-title">Antisymmetric Bilinear Write–Response Map</span>
+              </div>
+              <div class="math-box-body">
+                <div class="eq-render" set:html={eqOmega} />
+                <p>
+                  Because the response operator <code>R_m</code> is strictly block lower-triangular in layer order, the Layer-1 component of <code>Ω_m</code> vanishes identically and its Layer-ℓ component depends only on lower-layer writes. Reversing token order flips its sign.
+                </p>
+              </div>
+            </div>
+
+            <div class="math-box" data-kind="theorem">
+              <div class="math-box-head">
+                <span class="math-box-kind">Theorem 1</span>
+                <span class="math-box-title">Layerwise Evolution of Input Geometry</span>
+              </div>
+              <div class="math-box-body">
+                <div class="eq-render" set:html={eqThm1} />
+                <p>
+                  Along the linear interpolation between any two equal-length prompts, the remainder restricted to the first ℓ layers satisfies <code>‖E_k‖ ≤ C(1 + log k)^(ℓ−1)</code>. Without positional encoding, equal token counts yield <code>A_n = 0</code>, isolating accumulated antisymmetric interactions as the leading source of endpoint memory differences—and proving a strict depth separation between <code>L</code> and <code>L + 1</code> layers.
+                </p>
+              </div>
+            </div>
+
+            <div class="math-box" data-kind="remark">
+              <div class="math-box-head">
+                <span class="math-box-kind">Section 2.4 · Eq. (2)</span>
+                <span class="math-box-title">Two Paths to the Same Layer-1 Endpoint</span>
+              </div>
+              <div class="math-box-body">
+                <div class="eq-render" set:html={eqTwoPaths} />
+                <p>
+                  For <code>x⁺ = A^N B^N</code> and <code>x⁻ = B^N A^N</code>, Layer-1 uniform attention reaches <code>z_n = 0</code> on both prompts, yet Layer 2 retains their opposite intermediate trajectories with limit <code>±ln 2</code>.
+                </p>
+              </div>
+            </div>
+
+            <div class="math-box" data-kind="theorem">
+              <div class="math-box-head">
+                <span class="math-box-kind">Theorem 2</span>
+                <span class="math-box-title">Input Geometry and the Joint Distribution of Generated Tokens</span>
+              </div>
+              <div class="math-box-body">
+                <div class="eq-render" set:html={eqThm2} />
+                <p>
+                  For answer lengths <code>1 ≤ h ≤ C₀ n</code>, the history-response term is uniformly bounded (<code>d₁ ≤ C h/n</code>). This yields a sharp three-regime characterization of free-running autoregressive generation:
+                </p>
+                <div class="regime-table-wrap">
+                  <table class="regime-table">
+                    <thead>
+                      <tr>
+                        <th>Asymptotic Regime</th>
+                        <th><span class="normal-case">TV(Qₓ, Qₓ′)</span> Behavior</th>
+                        <th>Mechanism</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="mono nowrap">d₀ → 0, d₁ → 0</td>
+                        <td class="mono accent nowrap">TV → 0</td>
+                        <td>Complete answers are asymptotically indistinguishable.</td>
+                      </tr>
+                      <tr>
+                        <td class="mono nowrap">d₀ → 0, d₁ = Θ(1)</td>
+                        <td class="mono cyan nowrap">0 &lt; lim inf TV ≤ lim sup TV &lt; 1</td>
+                        <td>Identical single-token marginals, yet cross-token dependencies preserve prompt order (Section 5.3).</td>
+                      </tr>
+                      <tr>
+                        <td class="mono nowrap">d₀ → ∞</td>
+                        <td class="mono accent nowrap">TV → 1</td>
+                        <td>Accumulated prediction differences yield complete separation.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- RELATED BLOG NOTES -->
+    {relatedPosts.length > 0 && (
+      <section class="section-band">
+        <div class="shell">
+          <div class="section-head">
+            <h2 class="section-title">Related Notes</h2>
+          </div>
+          <div class="related-grid">
+            {relatedPosts.map((post) => (
+              <a data-astro-prefetch href={`/blog/${post.id}/`} class="panel panel-interactive related-card">
+                <div class="related-meta">
+                  <span>{post.data.lang === 'zh' ? '中文' : 'English'}</span>
+                  <span>·</span>
+                  <span>{post.data.tags.slice(0, 2).join(' · ')}</span>
+                </div>
+                <h3 class="related-title">{post.data.title}</h3>
+                <p class="related-desc">{post.data.description}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- BIBTEX -->
+    <section class="section-band">
+      <div class="shell paper-two-col">
+        <h2 class="section-title">Citation</h2>
+        <div class="bib-panel panel">
+          <div class="bib-bar">
+            <span class="mono">zhang2026layerwise.bib</span>
+            <button
+              type="button"
+              class="btn btn-sm"
+              data-copy-text={paper.bibtex}
+              data-copy-label="BibTeX"
+            >
+              <Icon name="copy" size={13} /> <span data-copy-status>Copy</span>
+            </button>
+          </div>
+          <pre class="bib-code"><code>{paper.bibtex}</code></pre>
+        </div>
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .paper-hero {
+    padding-block: clamp(2.5rem, 5vw, 4.25rem) clamp(2rem, 4vw, 3.25rem);
+  }
+
+  .paper-hero-inner {
+    max-width: 900px;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    margin-bottom: 1.4rem;
+  }
+
+  .back-link:hover {
+    color: var(--accent-bright);
+  }
+
+  .paper-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.9rem;
+  }
+
+  .badge-meta {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .paper-h1 {
+    margin-top: 1rem;
+    font-size: clamp(1.9rem, 3.8vw, 3rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.032em;
+    color: var(--ink);
+  }
+
+  .paper-author-list {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .author-chip {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .author-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .author-name:hover {
+    color: var(--accent-bright);
+  }
+
+  .author-affil {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .paper-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 1.6rem;
+  }
+
+  .paper-two-col {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.48fr) minmax(0, 1.52fr);
+    gap: 1.5rem 2.5rem;
+    align-items: start;
+  }
+
+  .tldr-box {
+    padding: 1rem 1.2rem;
+    border-radius: 8px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    margin-bottom: 1.3rem;
+  }
+
+  .tldr-label {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--accent-bright);
+    margin-bottom: 0.35rem;
+  }
+
+  .tldr-box p {
+    font-size: 0.96rem;
+    line-height: 1.68;
+    color: var(--ink);
+  }
+
+  .abstract-text {
+    font-size: 0.98rem;
+    line-height: 1.82;
+    color: var(--ink-secondary);
+  }
+
+  .kw-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+  }
+
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hl-card {
+    padding: 1.2rem 1.25rem;
+  }
+
+  .hl-label {
+    font-size: 0.69rem;
+    letter-spacing: 0.07em;
+    color: var(--accent);
+  }
+
+  .hl-title {
+    margin-top: 0.45rem;
+    font-size: 1.04rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .hl-detail {
+    margin-top: 0.55rem;
+    font-size: 0.87rem;
+    line-height: 1.66;
+    color: var(--ink-secondary);
+  }
+
+  .equations-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .eq-render :global(.katex-display) {
+    margin-block: 0.65rem 0.9rem !important;
+  }
+
+  .math-box-body p {
+    font-size: 0.93rem;
+    line-height: 1.72;
+    color: var(--ink-secondary);
+  }
+
+  .math-box-body code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+
+  .regime-table-wrap {
+    margin-top: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .regime-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .regime-table th,
+  .regime-table td {
+    padding: 0.68rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .regime-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .regime-table thead th {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    background: var(--surface-elevated);
+  }
+
+  .regime-table td {
+    color: var(--ink-secondary);
+  }
+
+  .regime-table td.accent {
+    color: var(--accent-bright);
+  }
+
+  .regime-table td.cyan {
+    color: var(--accent-cyan);
+  }
+
+  .regime-table .nowrap {
+    white-space: nowrap;
+  }
+
+  .regime-table .normal-case {
+    text-transform: none;
+    letter-spacing: 0.01em;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .related-card {
+    padding: 1.2rem 1.3rem;
+    display: block;
+  }
+
+  .related-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .related-title {
+    margin-top: 0.65rem;
+    font-size: 1.06rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+
+  .related-card:hover .related-title {
+    color: var(--accent-bright);
+  }
+
+  .related-desc {
+    margin-top: 0.4rem;
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+    line-height: 1.6;
+  }
+
+  .bib-panel {
+    overflow: hidden;
+  }
+
+  .bib-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-elevated);
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .bib-code {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    background: var(--code-bg);
+  }
+
+  @media (max-width: 900px) {
+    .paper-two-col,
+    .highlights-grid,
+    .related-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
