@@ -4,6 +4,7 @@ import Icon from '../components/Icon.astro';
 import ManifoldEvolution from '../components/ManifoldEvolution.astro';
 import { getCollection } from 'astro:content';
 import { profile, researchFocus } from '../data/profile';
+import { publicPapers } from '../data/papers';
 import { projects } from '../data/projects';
 import { groupPosts } from '../data/blog';
 
@@ -57,6 +58,26 @@ const writing = groupPosts(posts).flatMap(({ series, entries }) =>
       <ManifoldEvolution />
     </div>
   </section>
+
+  {publicPapers.length > 0 && (
+    <section id="papers" class="shell directory" aria-labelledby="papers-title">
+      <div class="heading">
+        <h2 id="papers-title">Papers</h2>
+        <a data-astro-prefetch href="/publications/" class="more">
+          All papers <Icon name="arrow-right" size={15} />
+        </a>
+      </div>
+      <div>
+        {publicPapers.map(paper => (
+          <a data-astro-prefetch href={`/papers/${paper.slug}/`} class="entry">
+            <span>{paper.title}</span>
+            <span class="entry-meta">{paper.year}</span>
+            <Icon name="arrow-up-right" size={17} />
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
   {writing.length > 0 && (
     <section id="blog" class="shell directory" aria-labelledby="writing-title">
