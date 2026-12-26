@@ -20,13 +20,8 @@ const formatDate = (d: Date) =>
 >
   <section class="page-head">
     <div class="shell head-top">
-      <div>
-        <h1 class="page-title">Blog</h1>
-        <p class="page-lead">
-          Course notes on language models, GPU programming, and generative modeling.
-        </p>
-      </div>
-      <a href="/rss.xml" class="btn btn-sm">
+      <h1 class="page-title">Blog</h1>
+      <a href="/rss.xml" class="rss-link">
         <Icon name="rss" size={14} /> RSS
       </a>
     </div>
@@ -38,15 +33,15 @@ const formatDate = (d: Date) =>
         <>
           <div class="filter-bar">
             {bilingual && <div class="filter-group" role="group" aria-label="Filter by language">
-              <button type="button" class="filter-pill active" data-lang-filter="all">All</button>
-              <button type="button" class="filter-pill" data-lang-filter="en">English</button>
-              <button type="button" class="filter-pill" data-lang-filter="zh">中文</button>
+              <button type="button" class="filter-pill" aria-pressed="true" data-lang-filter="all">All</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-lang-filter="en">English</button>
+              <button type="button" class="filter-pill" aria-pressed="false" data-lang-filter="zh">中文</button>
             </div>}
 
             <div class="filter-tags" role="group" aria-label="Filter by tag">
-              <button type="button" class="filter-pill active" data-tag-filter="all">All topics</button>
+              <button type="button" class="filter-pill" aria-pressed="true" data-tag-filter="all">All topics</button>
               {allTags.map((tag) => (
-                <button type="button" class="filter-pill" data-tag-filter={tag}>{tag}</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-tag-filter={tag}>{tag}</button>
               ))}
             </div>
 
@@ -110,28 +105,24 @@ const formatDate = (d: Date) =>
   .head-top {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 1.25rem;
   }
 
-  .page-title {
-    font-size: clamp(2rem, 3.8vw, 2.75rem);
-    font-weight: 600;
-    letter-spacing: -0.032em;
-    line-height: 1.1;
-    color: var(--ink);
+  .rss-link {
+    display: inline-flex;
+    gap: .45rem;
+    align-items: center;
+    min-height: 42px;
+    color: var(--ink-secondary);
+    font-size: .9rem;
   }
 
-  .page-lead {
-    margin-top: 0.7rem;
-    max-width: 75ch;
-    color: var(--ink-secondary);
-    font-size: 0.98rem;
-  }
+  .rss-link:hover { color: var(--accent-bright); }
 
   .section-band {
-    padding-top: clamp(2rem, 4vw, 3rem);
+    padding-top: 1.4rem;
   }
 
   .filter-bar {
@@ -139,38 +130,30 @@ const formatDate = (d: Date) =>
     flex-wrap: wrap;
     align-items: center;
     gap: 0.65rem 1.25rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 2.5rem;
   }
 
-  .filter-group,
-  .filter-tags {
+  .filter-group, .filter-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
+    gap: .2rem clamp(1rem, 2vw, 1.65rem);
   }
 
   .filter-pill {
-    padding: 0.3rem 0.65rem;
-    font-family: var(--font-sans);
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--ink-muted);
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    font-size: .89rem;
+    color: var(--ink-secondary);
     cursor: pointer;
-    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    min-height: 38px;
+    transition: color .14s ease;
   }
 
-  .filter-pill:hover {
+  .filter-pill:hover { color: var(--accent-bright); }
+
+  .filter-pill[aria-pressed="true"] {
     color: var(--ink);
-    border-color: var(--border-strong);
-  }
-
-  .filter-pill.active {
-    color: var(--accent-bright);
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
+    text-decoration: underline;
+    text-underline-offset: .48em;
+    text-decoration-color: var(--accent-bright);
   }
 
   .filter-count {
@@ -184,8 +167,11 @@ const formatDate = (d: Date) =>
   }
 
   .series-name {
-    font-size: clamp(1.25rem, 2vw, 1.5rem);
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 2.4vw, 2rem);
+    font-weight: 430;
+    line-height: 1.2;
+    text-wrap: balance;
     letter-spacing: -0.025em;
     margin-bottom: 0.9rem;
   }
@@ -242,9 +228,10 @@ const formatDate = (d: Date) =>
 
   .post-desc {
     margin-top: 0.35rem;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     color: var(--ink-secondary);
-    line-height: 1.65;
+    text-wrap: pretty;
+    line-height: 1.75;
   }
 
   .empty-state {
@@ -255,7 +242,7 @@ const formatDate = (d: Date) =>
   }
 
   @media (max-width: 760px) {
-    .series-name { scroll-margin-top: 3rem; }
+    .filter-bar { row-gap: .5rem; margin-bottom: 1.85rem; }
     .post-row {
       grid-template-columns: 1fr;
       gap: 0.35rem;
@@ -299,7 +286,7 @@ const formatDate = (d: Date) =>
   langButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeLang = btn.dataset.langFilter ?? 'all';
-      langButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      langButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
       applyFilters();
     });
   });
@@ -307,7 +294,7 @@ const formatDate = (d: Date) =>
   tagButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeTag = btn.dataset.tagFilter ?? 'all';
-      tagButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      tagButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
       applyFilters();
     });
   });

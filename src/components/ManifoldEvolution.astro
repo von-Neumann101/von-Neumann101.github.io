@@ -1,8 +1,6 @@
 ---
 import { renderToString } from 'katex';
 import '../styles/math.css';
-import mathItalic from 'katex/dist/fonts/KaTeX_Math-Italic.woff2?url';
-import mathRegular from 'katex/dist/fonts/KaTeX_Main-Regular.woff2?url';
 import { profile, variances } from './manifold';
 import Icon from './Icon.astro';
 
@@ -47,12 +45,7 @@ function trace(stage: number, reversed: boolean) {
 }
 ---
 
-<!-- Discover the two visible math fonts after the render-blocking styles. -->
-<link rel="preload" href={mathRegular} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low" />
-<link rel="preload" href={mathItalic} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low" />
-
-<!-- Decode the full-resolution sprite once, ahead of its first use by the
-     five thumbnails and the fallback. CSS still works without JavaScript. -->
+<!-- Keep the selected stage visible until WebGL is ready, or as a fallback. -->
 <script is:inline>
   {
     const atlas = new Image();
@@ -62,9 +55,9 @@ function trace(stage: number, reversed: boolean) {
   }
 </script>
 
-<figure class="manifold-frame panel" aria-label="An illustrative three-layer Transformer. The solid curve shows the selected block order and the dashed curve shows the opposite order." data-manifold-stage>
+<figure class="manifold-frame" aria-label="An illustrative three-layer Transformer. The solid curve shows the selected block order and the dashed curve shows the opposite order." data-manifold-stage>
   <div class="mf-viewport" style={`--stage-h: ${height}px`}>
-    <div class="mf-top">
+    <div class="mf-top" hidden>
       <span class="mf-formula" set:html={formula} />
       <div class="mf-actions">
         <button
@@ -79,14 +72,10 @@ function trace(stage: number, reversed: boolean) {
             <path d="M3 7h18l-4-4M21 17H3l4 4" />
           </svg>
         </button>
-        <button type="button" data-auto-btn aria-label="Pause animation" title="Pause animation">
-          <span class="ico-pause"><Icon name="pause" size={14} /></span>
-          <span class="ico-play"><Icon name="play" size={14} /></span>
-        </button>
       </div>
     </div>
 
-    <div class="mf-readout">
+    <div class="mf-readout" hidden>
       {captions.map((caption, i) => (
         <div class="mf-metric" data-metric={i} hidden={i !== labels.length - 1} title={descriptions[i]}>
           <div class="mf-key">
@@ -117,40 +106,145 @@ function trace(stage: number, reversed: boolean) {
       </div>
     </div>
 
-    <div class="mf-rail" role="group" aria-label="Inspect a stage">
-      {labels.map((label, i) => (
-        <button
-          type="button"
-          class="mf-step"
-          aria-label={`Pause at ${label.toLowerCase()}`}
-          aria-current={i === labels.length - 1 ? 'step' : undefined}
-          data-step={i}
-        >
-          <span class="mf-thumb" style={`--stage: ${i}`} aria-hidden="true"></span>
-          {label}
-        </button>
-      ))}
+    <div class="mf-controls">
+      <button type="button" data-auto-btn aria-label="Pause animation" title="Pause animation">
+        <span class="ico-pause"><Icon name="pause" size={15} /></span>
+        <span class="ico-play"><Icon name="play" size={15} /></span>
+      </button>
+      <div class="mf-rail" role="group" aria-label="Inspect a stage">
+        {labels.map((label, i) => (
+          <button
+            type="button"
+            class="mf-step"
+            aria-label={`Pause at ${label.toLowerCase()}`}
+            aria-current={i === labels.length - 1 ? 'step' : undefined}
+            data-step={i}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <button type="button" data-details-btn aria-expanded="false" aria-label="Mathematical details" title="Show mathematical details">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
+          <path d="M14 4c-4-2-5.2 1.2-5.8 5l-.9 6c-.5 3.4-1.2 6.3-5 5M4.5 10h7M14 13l6 7m0-7-6 7"/>
+        </svg>
+      </button>
     </div>
   </div>
 </figure>
 
 <style>
   .manifold-frame {
-    container-type: inline-size;
-    overflow: hidden;
+    container: manifold / inline-size;
     margin: 0;
     --stage: 4;
     --order: 0%;
   }
 
   .manifold-frame[data-reversed] { --order: 100%; }
+  .manifold-frame [hidden] { display: none; }
 
   .mf-viewport {
     position: relative;
     height: var(--stage-h);
-    height: min(var(--stage-h), max(310px, 91cqi));
+    height: min(var(--stage-h), max(310px, 84cqi + 48px));
     user-select: none;
   }
+
+  .mf-space {
+    position: absolute;
+    inset: 0 0 48px;
+    display: grid;
+    place-items: center;
+  }
+
+  .mf-object {
+    position: relative;
+    width: min(100%, var(--stage-h) - 48px, max(262px, 84cqi));
+    aspect-ratio: 1;
+  }
+
+  .manifold-frame:not([data-live]) .mf-object {
+    background: url('/manifold-stages.webp') calc(25% * var(--stage)) var(--order) / 500% 200% no-repeat;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-live] canvas {
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  [data-live] canvas:active { cursor: grabbing; }
+
+  .mf-controls {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(100%, 25.5rem);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .25rem;
+  }
+
+  .mf-controls button, .mf-actions button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 42px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: color 140ms;
+  }
+
+  .mf-controls button:hover, .mf-actions button:hover { color: var(--ink); }
+  .mf-controls button[aria-expanded="true"], .mf-actions button[aria-pressed="true"] {
+    color: var(--accent-bright);
+  }
+
+  .ico-pause, [data-paused] .ico-play { display: flex; }
+  .ico-play, [data-paused] .ico-pause { display: none; }
+  .ico-pause :global(svg) { fill: currentColor; stroke: none; }
+
+  .mf-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    container-type: inline-size;
+  }
+
+  .mf-rail .mf-step {
+    width: 100%;
+    white-space: nowrap;
+    font-size: clamp(.72rem, 4.55cqi, .825rem);
+    line-height: 1;
+    letter-spacing: -.01em;
+  }
+
+  .mf-rail .mf-step[aria-current] { color: var(--ink); }
+
+  .mf-rail::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 10%;
+    transform: translateX(calc(20cqi * var(--cursor, var(--stage)) - 50%));
+    width: 1.05rem;
+    height: 1.5px;
+    border-radius: 2px;
+    background-color: var(--accent-bright);
+    pointer-events: none;
+  }
+
+  [data-details] .mf-space { inset: 36px 0 50px 33%; }
+  [data-details] .mf-object { width: min(100%, var(--stage-h) - 86px); }
 
   .mf-top, .mf-actions {
     display: flex;
@@ -161,8 +255,7 @@ function trace(stage: number, reversed: boolean) {
     position: relative;
     z-index: 1;
     justify-content: space-between;
-    padding: 0.6rem 0.7rem 0 1.2rem;
-    pointer-events: none;
+    padding-left: 2%;
   }
 
   .mf-formula {
@@ -173,32 +266,11 @@ function trace(stage: number, reversed: boolean) {
 
   .mf-formula :global(.katex) { color: inherit; }
 
-  .mf-actions button {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 6px;
-    color: var(--ink-secondary);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  .mf-actions button:hover, .mf-actions button[aria-pressed='true'] {
-    background-color: var(--accent-soft);
-    color: var(--accent-bright);
-  }
-
-  .ico-pause, [data-paused] .ico-play { display: flex; }
-  .ico-play, [data-paused] .ico-pause { display: none; }
-
-  .mf-metric[hidden] { display: none; }
-
   .mf-readout {
     position: absolute;
-    top: 42%;
-    left: 5.6%;
-    width: 26%;
+    top: 48%;
+    left: 2%;
+    width: 29%;
     transform: translateY(-50%);
   }
 
@@ -271,114 +343,24 @@ function trace(stage: number, reversed: boolean) {
     border-top: 1.5px var(--rule) currentColor;
   }
 
-  .mf-space {
-    position: absolute;
-    inset: 31px 1% 87px 31%;
-  }
-
-  .mf-object {
-    position: relative;
-    height: 100%;
-    aspect-ratio: 1;
-    max-width: 100%;
-    margin-inline: auto;
-  }
-
-  /* Both rows are stills from the same renderer. They also serve as the
-     initial image and let the stage controls work without WebGL. */
-  .mf-thumb, .manifold-frame:not([data-live]) .mf-object {
-    background-image: url('/manifold-stages.webp');
-    background-size: 500% 200%;
-    background-position: calc(25% * var(--stage)) var(--order);
-    background-repeat: no-repeat;
-  }
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  [data-live] canvas {
-    cursor: grab;
-    touch-action: pan-y pinch-zoom;
-  }
-
-  [data-live] canvas:active { cursor: grabbing; }
-
-  .mf-rail {
-    position: absolute;
-    bottom: 0.55rem;
-    --side: 5.5cqi;
-    inset-inline: var(--side);
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .mf-step {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    align-content: end;
-    gap: 0.25rem;
-    padding-bottom: 0.6rem;
-    color: var(--ink-secondary);
-    font-size: clamp(0.65rem, 2.3cqi, 0.75rem);
-    line-height: 1.35;
-    cursor: pointer;
-  }
-
-  .mf-thumb {
-    width: clamp(32px, 9cqi, 44px);
-    aspect-ratio: 1;
-    opacity: 0.88;
-  }
-
-  .mf-step:is(:hover, :focus-visible, [aria-current]) { color: var(--ink); }
-  .mf-step:is(:hover, :focus-visible, [aria-current]) .mf-thumb {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-
-  .mf-rail::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: calc(10% + 20% * var(--stage));
-    --offset: calc(var(--cursor, var(--stage)) - var(--stage));
-    --step-width: calc((100cqi - 2 * var(--side)) / 5);
-    transform: translateX(calc(var(--step-width) * var(--offset) - 50%));
-    width: 1.35rem;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--accent-bright);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .mf-thumb { transition: opacity 0.25s, transform 0.25s; }
-  }
-
-  @container (max-width: 480px) {
-    .mf-viewport {
-      height: clamp(344px, 103cqi, var(--stage-h));
-    }
+  @container manifold (max-width: 410px) {
     .mf-formula { display: none; }
-    .mf-top { justify-content: flex-end; padding: 0.4rem 0.3rem 0; }
-    .mf-readout { top: 0.7rem; left: 4%; width: calc(94% - 78px); transform: none; }
+    .mf-top { justify-content: flex-end; }
+    .mf-readout { top: 0; left: 2%; width: calc(94% - 40px); transform: none; }
     .mf-metric:not([hidden]) { display: flex; align-items: flex-start; justify-content: space-between; }
-    .mf-caption { font-size: 0.72rem; margin-bottom: 0; }
+    .mf-caption { font-size: 0.74rem; margin-bottom: 0; }
     .mf-value { font-size: clamp(0.73rem, 3.5cqi, 0.9rem); }
-    .mf-plot { width: min(42%, 114px); margin: 0; align-self: flex-start; }
-    .mf-legend {
-      position: absolute;
-      top: 3.05rem;
-      left: 0;
-      width: 6.9rem;
-      font-size: 0.68rem;
-    }
+    .mf-plot { width: min(42%, 114px); margin: 0; }
+    .mf-legend { width: 7.2rem; font-size: 0.7rem; }
     .mf-legend span::before { width: 0.75rem; }
-    .mf-space { inset: 72px 0 77px; }
-    .mf-rail { --side: 2.5cqi; }
+    [data-details] .mf-space { inset: 66px 0 45px; }
+    [data-details] .mf-object { width: min(100%, max(199px, 84cqi - 63px)); }
+  }
+
+  @container manifold (max-width: 330px) {
+    .mf-controls { gap: 0; }
+    .mf-controls > button { width: 30px; }
+    .mf-rail .mf-step { font-size: .7rem; }
   }
 </style>
 
@@ -422,6 +404,9 @@ function trace(stage: number, reversed: boolean) {
     const canvas = root.querySelector<HTMLCanvasElement>('[data-manifold-canvas]')!;
     const play = root.querySelector<HTMLButtonElement>('[data-auto-btn]')!;
     const swap = root.querySelector<HTMLButtonElement>('[data-swap-btn]')!;
+    const details = root.querySelector<HTMLButtonElement>('[data-details-btn]')!;
+    const readout = root.querySelector<HTMLElement>('.mf-readout')!;
+    const formulaBar = root.querySelector<HTMLElement>('.mf-top')!;
     const rail = root.querySelector<HTMLElement>('.mf-rail')!;
     const metrics = root.querySelectorAll<HTMLElement>('[data-metric]');
     const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
@@ -444,7 +429,7 @@ function trace(stage: number, reversed: boolean) {
     let size = 0;
     // The desktop hero is above the fold. For stacked mobile layouts,
     // deep links and prerendering, wait for an actual intersection.
-    const early = !document.hidden && !location.hash && matchMedia('(min-width: 921px)').matches;
+    const early = !document.hidden && !location.hash && matchMedia('(min-width: 861px)').matches;
     const warming = early ? warmDriver() : undefined;
     let visible = false;
     const queue = canvasLoop(root, paint, active => {
@@ -559,6 +544,12 @@ function trace(stage: number, reversed: boolean) {
     }
 
     play.addEventListener('click', () => setPlaying(!playing));
+    details.addEventListener('click', () => {
+      const open = root.toggleAttribute('data-details');
+      details.setAttribute('aria-expanded', String(open));
+      details.title = open ? 'Hide mathematical details' : 'Show mathematical details';
+      formulaBar.hidden = readout.hidden = !open;
+    });
     swap.addEventListener('click', () => {
       reversed = !reversed;
       root.toggleAttribute('data-reversed', reversed);

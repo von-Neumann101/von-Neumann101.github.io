@@ -1,9 +1,11 @@
 ---
 import '../styles/global.css';
-import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import sansLatin from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
+import serifLatin from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
 import Icon from '../components/Icon.astro';
 import CommandPalette from '../components/CommandPalette.astro';
 import { profile } from '../data/profile';
+import { projects } from '../data/projects';
 
 interface Props {
   title?: string;
@@ -27,7 +29,7 @@ const nav = [
   { label: 'Home', href: '/', match: (p: string) => p === '/' },
   { label: 'Papers', href: '/publications/', match: (p: string) => p.startsWith('/publications') || p.startsWith('/papers') },
   { label: 'Blog', href: '/blog/', match: (p: string) => p.startsWith('/blog') },
-  { label: 'Projects', href: '/#projects', match: (p: string) => p.startsWith('/projects') },
+  ...(projects.length ? [{ label: 'Projects', href: '/#projects', match: (p: string) => p.startsWith('/projects') }] : []),
 ];
 ---
 
@@ -45,7 +47,8 @@ const nav = [
     <meta name="description" content={description} />
     <meta name="author" content={profile.name} />
     <meta name="theme-color" content="#090a0d" />
-    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={sansLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={serifLatin} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
     <link rel="describedby" type="application/ld+json" href="/research.jsonld" />
@@ -82,7 +85,8 @@ const nav = [
 
     <header class="site-header">
       <div class="shell header-inner">
-        <a href="/" data-astro-prefetch="tap" class="brand-link" aria-label={profile.handle}>
+        <a href="/" data-astro-prefetch="tap" class="brand-link" aria-label={`${profile.name} · Home`}>
+          <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">{profile.handle}</span>
         </a>
 
@@ -130,11 +134,13 @@ const nav = [
 
     <footer class="site-footer">
       <div class="shell footer-inner">
-        <span>{profile.name} · {profile.university}</span>
+        <span>© {new Date().getFullYear()} {profile.name}</span>
         <div class="footer-right">
           <a href={`mailto:${profile.email}`}>{profile.email}</a>
-          <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href={profile.orcid} target="_blank" rel="noopener noreferrer">ORCID</a>
+          {pathname !== '/' && <>
+            <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href={profile.orcid} target="_blank" rel="noopener noreferrer">ORCID</a>
+          </>}
           <a href="/rss.xml">RSS</a>
         </div>
       </div>
@@ -146,12 +152,12 @@ const nav = [
 
     <style>
       .site-footer {
-        border-top: 1px solid var(--border);
-        margin-top: 2rem;
-        padding-block: 1.75rem;
+        margin-top: 1.5rem;
       }
 
       .footer-inner {
+        border-top: 1px solid var(--border);
+        padding-block: 1.65rem;
         display: flex;
         flex-wrap: wrap;
         align-items: center;

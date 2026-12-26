@@ -23,7 +23,7 @@ const items: CommandItem[] = [
   { group: 'Navigate', title: 'Home', subtitle: 'Overview & 3D layerwise manifold animation', href: '/', keywords: 'home index overview profile manifold' },
   { group: 'Navigate', title: 'Publications', subtitle: 'Papers, preprints & BibTeX', href: '/publications/', keywords: 'papers publications icml zenodo preprint' },
   { group: 'Navigate', title: 'Research Blog', subtitle: 'EN / 中文 technical notes & math', href: '/blog/', keywords: 'blog notes posts writing math katex' },
-  { group: 'Navigate', title: 'Projects', subtitle: 'Interpretability & attention explorations', href: '/#projects', keywords: 'projects code experiments' },
+  ...(projects.length ? [{ group: 'Navigate', title: 'Projects', subtitle: 'Selected projects', href: '/#projects', keywords: 'projects code experiments' }] : []),
   { group: 'Navigate', title: 'RSS Feed', subtitle: '/rss.xml', href: '/rss.xml', keywords: 'rss feed subscribe xml' },
   ...publicPapers.map((p) => ({
     group: 'Papers',
@@ -80,7 +80,7 @@ const payload = JSON.stringify({
         aria-autocomplete="list"
         aria-expanded="true"
         aria-controls="cmd-results"
-        placeholder="Search papers, blog posts, projects, or actions..."
+        placeholder="Search papers, notes, or actions…"
         autocomplete="off"
         spellcheck="false"
         data-cmd-input

@@ -1,12 +1,9 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource-variable/jetbrains-mono/index.css";
 
-/* ==========================================================================
-   QUIET MINIMALIST SYSTEM — Obsidian Dark (Default) & Pure Optical Light
-   Unified single sans-serif family (Inter); JetBrains Mono reserved strictly
-   for code, BibTeX, and compact tabular indices.
-   ========================================================================== */
+/* Newsreader for display, DM Sans for text and JetBrains Mono for code. */
 
 :root {
   color-scheme: dark;
@@ -14,12 +11,12 @@
   --surface: #0e1015;
   --surface-elevated: #14171f;
   --surface-glass: rgba(9, 10, 13, 0.98);
-  --border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.105);
   --border-strong: rgba(255, 255, 255, 0.15);
 
   --ink: #f2f4f8;
   --ink-secondary: #9aa3b2;
-  --ink-muted: #667082;
+  --ink-muted: #8a929f;
 
   --accent: #4d8eff;
   --accent-bright: #7ab0ff;
@@ -30,7 +27,8 @@
   --code-bg: #0c0e13;
   --shadow-modal: 0 24px 72px -16px rgba(0, 0, 0, 0.85);
 
-  --font-sans: "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader Variable", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: "DM Sans Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -45,7 +43,7 @@
 
   --ink: #0c0f16;
   --ink-secondary: #4a5568;
-  --ink-muted: #788296;
+  --ink-muted: #656c79;
 
   --accent: #0052ff;
   --accent-bright: #0040cc;
@@ -78,6 +76,18 @@ body {
 
 main {
   flex: 1 0 auto;
+}
+
+h1 {
+  font-family: var(--font-serif);
+}
+
+.page-title {
+  font-size: clamp(2.6rem, 4.4vw, 3.65rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  color: var(--ink);
 }
 
 ::selection {
@@ -172,7 +182,7 @@ input:focus-visible {
   color: var(--ink);
 }
 
-/* Unified Buttons & Subtle Tags (All Inter) */
+/* Buttons and tags */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -253,94 +263,97 @@ input:focus-visible {
   ::view-transition-group(*) { animation-duration: 110ms; }
 }
 
-/* Sticky Header */
+/* One row for navigation on both wide and narrow screens. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--surface-glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.header-inner, .brand-link, .nav-links, .header-actions {
+  display: flex;
+  align-items: center;
 }
 
 .header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  min-height: 60px;
+  min-height: 84px;
+  gap: 2.15rem;
 }
 
 .brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
+  gap: 0.72rem;
+  margin-right: auto;
   white-space: nowrap;
 }
 
+.brand-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: -3px;
+  background: currentColor;
+  mask: url('/favicon.svg') center / contain no-repeat;
+}
+
 .brand-name {
-  font-size: 0.94rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  font-size: 0.99rem;
+  font-weight: 570;
+  letter-spacing: -0.024em;
 }
 
 .nav-links {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
+  gap: clamp(1.4rem, 2.8vw, 2.2rem);
 }
 
 .nav-link {
-  padding: 0.38rem 0.72rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-  border-radius: 6px;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.nav-link:hover {
-  color: var(--ink);
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: .94rem;
+  letter-spacing: -0.014em;
+  color: var(--ink-secondary);
+  transition: color .15s ease;
 }
 
 .nav-link[aria-current="page"] {
   color: var(--ink);
-  background: var(--surface-elevated);
+  font-weight: 570;
 }
 
 .header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+  gap: .1rem;
+  margin-right: -0.66rem;
+}
+
+.header-actions::before {
+  content: "";
+  width: 1px;
+  height: 17px;
+  margin-right: 1.1rem;
+  background: var(--border-strong);
 }
 
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
+  width: 38px;
+  height: 42px;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  transition: color .15s ease;
 }
 
-.icon-btn:hover {
-  border-color: var(--border);
-  color: var(--ink);
-  background: var(--surface);
+.nav-link:hover, .icon-btn:hover, .brand-link:hover .brand-mark {
+  color: var(--accent-bright);
 }
 
 .kbd {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   padding: 0.1rem 0.34rem;
-  border-radius: 4px;
   border: 1px solid var(--border-strong);
+  border-radius: 4px;
   background: var(--surface-elevated);
   color: var(--ink-muted);
 }
@@ -589,20 +602,18 @@ input:focus-visible {
 }
 
 @media (max-width: 768px) {
-  .shell {
-    width: calc(100% - 1.5rem);
-  }
-  .header-inner {
-    flex-wrap: wrap;
-    padding-block: 0.5rem;
-  }
-  .nav-links {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    border-top: 1px solid var(--border);
-    padding-top: 0.45rem;
-  }
+  .shell { width: calc(100% - 2 * clamp(1.15rem, 5.8vw, 2.5rem)); }
+  .header-inner { min-height: 68px; gap: clamp(.65rem, 4vw, 1.55rem); }
+  .brand-name, .header-actions::before { display: none; }
+  .brand-mark { width: 32px; height: 32px; }
+  .nav-links { gap: clamp(.85rem, 4.5vw, 1.7rem); }
+  .nav-link { font-size: .9rem; }
+  .icon-btn { width: 35px; }
+  .nav-links:has(.nav-link:nth-child(4)) { gap: 0.8rem; }
+}
+
+@media (max-width: 440px) {
+  .nav-links:has(.nav-link:nth-child(4)) .nav-link[href="/"] { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

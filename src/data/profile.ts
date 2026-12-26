@@ -48,7 +48,7 @@ export const researchFocus: ResearchFocus[] = [
     index: '01',
     title: 'Mechanistic Interpretability',
     summary:
-      'Understanding how neural networks represent features, compose internal computations, and organize information across layers.',
+      'I study mechanistic interpretability, focusing on how Transformers turn input geometry into predictions.',
     tags: ['Mechanistic Interpretability'],
   },
 ];
