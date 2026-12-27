@@ -3,6 +3,8 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { parse } from 'parse5';
 import * as pagefind from 'pagefind';
+import { pageAssets } from './page-assets.mjs';
+import { noteImages } from './note-images.mjs';
 
 const output = 'dist';
 const files = new Set((await readdir(output, { recursive: true, withFileTypes: true }))
@@ -10,11 +12,15 @@ const files = new Set((await readdir(output, { recursive: true, withFileTypes: t
   .map(file => '/' + relative(output, join(file.parentPath, file.name)).split(sep).join('/')));
 const pages = new Map();
 const errors = [];
+const variants = await noteImages(output, files);
+const assets = await pageAssets(output, files, variants);
 
-function inspect(file, html) {
+async function inspect(file, html) {
   const info = { ids: new Set(), links: [], canonicals: [], html };
+  const page = assets(file, html);
   function visit(node) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
+    page.visit(node, attrs);
     if (attrs.id) info.ids.add(attrs.id);
     if (attrs['data-index'] && attrs.class?.split(' ').includes('note-search')) {
       info.catalog = attrs['data-index'];
@@ -30,15 +36,17 @@ function inspect(file, html) {
     }
     for (const child of node.childNodes ?? []) visit(child);
   }
-  visit(parse(html));
+  visit(parse(html, { sourceCodeLocationInfo: true }));
   if (!info.public) return;
+  info.html = page.apply();
+  if (info.html !== html) await writeFile(join(output, file), info.html);
   const path = file.replace(/index\.html$/, '');
   if (info.canonicals.length !== 1) throw new Error(`Expected one canonical URL in ${file}`);
   pages.set(path, { ...info, canonical: new URL(info.canonicals[0]) });
 }
 
 for (const file of files) {
-  if (file.endsWith('.html')) inspect(file, await readFile(join(output, file), 'utf8'));
+  if (file.endsWith('.html')) await inspect(file, await readFile(join(output, file), 'utf8'));
 }
 
 const home = pages.get('/');

@@ -115,7 +115,7 @@ vec3 point(float u, float v, float height) {
 }
 
 void main() {
-  int row = gl_VertexID / ${cols + 1};
+  int row = gl_InstanceID + gl_VertexID / ${cols + 1};
   vec2 uv = vec2(gl_VertexID % ${cols + 1}, row) / vec2(${cols}, ${rows});
   float u = uv.x * TAU, v = uv.y * TAU;
   float f = signal[row % ${rows}];
@@ -168,20 +168,18 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   gl.linkProgram(program);
 
-  // Build the index buffer while the driver is compiling.
-  const indices = new Uint16Array(rows * cols * 6);
+  // Each row uses the same connectivity. Instance it without changing the
+  // order of triangles or their vertices (which can affect interpolation).
+  const indices = new Uint16Array(cols * 6);
   let k = 0;
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      const a = i * (cols + 1) + j;
-      const b = a + cols + 1;
-      indices[k++] = a;
-      indices[k++] = a + 1;
-      indices[k++] = b;
-      indices[k++] = a + 1;
-      indices[k++] = b + 1;
-      indices[k++] = b;
-    }
+  for (let a = 0; a < cols; a++) {
+    const b = a + cols + 1;
+    indices[k++] = a;
+    indices[k++] = a + 1;
+    indices[k++] = b;
+    indices[k++] = a + 1;
+    indices[k++] = b + 1;
+    indices[k++] = b;
   }
   const buffer = gl.createBuffer();
   if (!buffer) {
@@ -232,7 +230,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
       gl.uniform1f(radius, pose[4]);
       uploaded = morphing ? undefined : pose;
     }
-    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+    gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, rows);
   };
 
   return {

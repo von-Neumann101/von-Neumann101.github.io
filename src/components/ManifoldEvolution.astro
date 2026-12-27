@@ -45,16 +45,6 @@ function trace(stage: number, reversed: boolean) {
 }
 ---
 
-<!-- Keep the selected stage visible until WebGL is ready, or as a fallback. -->
-<script is:inline>
-  {
-    const atlas = new Image();
-    atlas.decoding = 'async';
-    atlas.src = '/manifold-stages.webp';
-    atlas.decode?.().catch(() => {});
-  }
-</script>
-
 <figure class="manifold-frame" aria-label="An illustrative three-layer Transformer. The solid curve shows the selected block order and the dashed curve shows the opposite order." data-manifold-stage>
   <div class="mf-viewport" style={`--stage-h: ${height}px`}>
     <div class="mf-top" hidden>
@@ -98,6 +88,10 @@ function trace(stage: number, reversed: boolean) {
 
     <div class="mf-space">
       <div class="mf-object">
+        <picture class="mf-poster" aria-hidden="true">
+          <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="/manifold/output.webp" />
+          <img src="/manifold/input.webp" width="512" height="512" fetchpriority="high" decoding="async" alt="" />
+        </picture>
         <canvas
           data-manifold-canvas
           role="img"
@@ -164,7 +158,15 @@ function trace(stage: number, reversed: boolean) {
     aspect-ratio: 1;
   }
 
-  .manifold-frame:not([data-live]) .mf-object {
+  .mf-poster img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-live] .mf-poster, [data-atlas] .mf-poster { display: none; }
+
+  [data-atlas]:not([data-live]) .mf-object {
     background: url('/manifold-stages.webp') calc(25% * var(--stage)) var(--order) / 500% 200% no-repeat;
   }
 
@@ -432,12 +434,23 @@ function trace(stage: number, reversed: boolean) {
     const early = !document.hidden && !location.hash && matchMedia('(min-width: 861px)').matches;
     const warming = early ? warmDriver() : undefined;
     let visible = false;
+    let atlas: HTMLImageElement | undefined;
     const queue = canvasLoop(root, paint, active => {
       previous = 0;
       visible = active;
       if (active && scene === undefined && !starting) void start();
     });
     let current = steps.length - 1;
+
+    // Keep the poster visible while the fallback for all ten states loads.
+    function prepareAtlas() {
+      if (atlas) return;
+      atlas = new Image();
+      atlas.decoding = 'async';
+      atlas.onload = () => root.setAttribute('data-atlas', '');
+      atlas.onerror = () => { atlas = undefined; };
+      atlas.src = '/manifold-stages.webp';
+    }
 
     function highlight(position: number) {
       rail.style.setProperty('--cursor', String(position));
@@ -455,6 +468,7 @@ function trace(stage: number, reversed: boolean) {
       stage = index;
       elapsed = 0;
       const to = poseAt(stage, reversed);
+      if (!scene) prepareAtlas();
       if (!scene || reduceMotion) {
         transition = undefined;
         pose = to;
@@ -484,7 +498,7 @@ function trace(stage: number, reversed: boolean) {
       starting = false;
       if (scene) {
         try { sessionStorage.setItem('gpu-ready', '1'); } catch {}
-      }
+      } else prepareAtlas();
       if (visible) paint(performance.now());
     }
 

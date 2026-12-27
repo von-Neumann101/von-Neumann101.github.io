@@ -25,6 +25,16 @@ const formatDate = (d: Date) =>
   title="Blog"
   description="Research and course notes on AI, interpretability, multimodal models, language modeling, and diffusion."
 >
+  <!-- Prefetch just the destination document for deliberate hover, including
+       links drawn dynamically by passage search. Keep media behind a tap. -->
+  <script type="speculationrules" is:inline>
+    {
+      "prefetch": [{
+        "where": { "selector_matches": "a.post-row, a.find-title, a.find-passage" },
+        "eagerness": "moderate"
+      }]
+    }
+  </script>
   <section class="page-head">
     <div class="shell head-top">
       <h1 class="page-title">Blog</h1>
@@ -64,7 +74,7 @@ const formatDate = (d: Date) =>
                   return (
                     <a
                       href={`/blog/${post.id}/`}
-                      data-astro-prefetch
+                      data-astro-prefetch="tap"
                       class="post-row"
                       lang={post.data.lang}
                     >

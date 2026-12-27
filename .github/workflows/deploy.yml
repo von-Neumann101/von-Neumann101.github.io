@@ -20,6 +20,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Reuse verified lossless figures
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .astro/note-images
+          key: figures-${{ hashFiles('scripts/note-images.mjs', 'package-lock.json') }}-${{ hashFiles('public/notes/**/*.png', 'public/notes/**/*.gif') }}
+          restore-keys: |
+            figures-${{ hashFiles('scripts/note-images.mjs', 'package-lock.json') }}-
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
