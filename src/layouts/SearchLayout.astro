@@ -1,0 +1,24 @@
+---
+import type { ComponentProps } from 'astro/types';
+import Layout from './Layout.astro';
+import CommandPalette from '../components/CommandPalette.astro';
+import Icon from '../components/Icon.astro';
+
+type Props = ComponentProps<typeof Layout>;
+---
+
+<Layout {...Astro.props}>
+  <button
+    slot="header-actions"
+    type="button"
+    class="icon-btn"
+    data-open-cmd
+    aria-label="Search (⌘K)"
+    title="Search (⌘K)"
+  >
+    <Icon name="search" size={16} />
+  </button>
+  <slot name="reader-tools" slot="reader-tools" />
+  <slot />
+  <CommandPalette slot="overlay" />
+</Layout>

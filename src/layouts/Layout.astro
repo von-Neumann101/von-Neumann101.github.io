@@ -3,7 +3,6 @@ import '../styles/global.css';
 import sansLatin from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
 import serifLatin from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
 import Icon from '../components/Icon.astro';
-import CommandPalette from '../components/CommandPalette.astro';
 import { profile } from '../data/profile';
 import { projects } from '../data/projects';
 
@@ -104,16 +103,7 @@ const nav = [
         </nav>
 
         <div class="header-actions">
-          <button
-            type="button"
-            class="icon-btn"
-            data-open-cmd
-            aria-label="Search (⌘K)"
-            title="Search (⌘K)"
-          >
-            <Icon name="search" size={16} />
-          </button>
-
+          <slot name="header-actions" />
           <button
             type="button"
             class="icon-btn"
@@ -149,7 +139,7 @@ const nav = [
 
     <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-    <CommandPalette />
+    <slot name="overlay" />
 
     <style>
       .site-footer {

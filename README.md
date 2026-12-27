@@ -13,7 +13,7 @@ Personal academic website and bilingual (English / Chinese) research blog hosted
 - **Bilingual Research Blog (`/blog/`)**: Markdown/MDX Content Collections, build-time KaTeX math (`remark-math` + `rehype-katex`), `<MathBox>` theorem/lemma callouts, dual-theme Shiki syntax highlighting with copy buttons, scroll-spy Table of Contents, series navigation, language filtering for bilingual collections, and RSS (`/rss.xml`).
 - **Blog series** — Each series appears once as a large heading. Open it to browse and search its notes, or close it to return to all series. With a series open, the right-side shortcuts switch to another series. Existing links such as [CS336](https://von-neumann101.github.io/blog/#cs336) open the series directly. Without JavaScript, the native disclosure controls still reveal the notes.
 - **Blog search** — Press `/` on the blog or try [FlashAttention](https://von-neumann101.github.io/blog/#q=FlashAttention). Search in Chinese or English, combine terms such as `CS336 算术强度`, or quote a phrase to skip bilingual expansion. Filter by series, use `↑` and `↓` to choose a note and drag the ruler to a passage. `Enter` opens the selected passage. The results link in the article restores the current selection.
-- **Command palette and full-text search** — `⌘K` or `Ctrl+K` searches titles, keywords and actions immediately. The production build also searches public page text locally with Pagefind. The search module, WebAssembly and index load on demand.
+- **Command palette and full-text search** — On pages other than Home, `⌘K` or `Ctrl+K` searches titles, keywords and actions immediately. The production build also searches public page text locally with Pagefind. The search module, WebAssembly and index load on demand.
 
 ## Local Development
 
