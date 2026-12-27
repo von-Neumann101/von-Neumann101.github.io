@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.astro';
 import { getCollection } from 'astro:content';
 import { groupPosts, readingMinutes } from '../../data/blog';
 import BlogSearch from '../../components/BlogSearch.astro';
+import BlogRail from '../../components/BlogRail.astro';
 import { catalog } from '../../search/catalog';
 
 const posts = await getCollection('blog', ({ data }) => !data.draft);
@@ -53,6 +54,7 @@ const formatDate = (d: Date) =>
         </div>
       </nav>
     )}
+    {groups.length > 1 && <BlogRail groups={groups} />}
     <div class="shell">
       {posts.length > 0 ? (
         <>
