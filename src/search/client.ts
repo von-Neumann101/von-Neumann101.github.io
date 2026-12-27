@@ -1,5 +1,6 @@
 import { fold, groupsFor, termsFor } from './terms';
 import { createPreview, highlighted } from './preview';
+import { initArchive } from './archive';
 import type { Answer, Match, Reply, Request, SearchNote } from './types';
 
 export function initSearch(root: HTMLElement) {
@@ -14,6 +15,7 @@ export function initSearch(root: HTMLElement) {
   const series = scope.querySelector('select')!;
   const message = root.querySelector<HTMLElement>('.find-message')!;
   const archive = document.getElementById('blog-archive')!;
+  const directory = initArchive(archive, series, field);
   const mobile = window.matchMedia('(max-width: 760px)');
   const preview = createPreview(root, remember);
   let notes: SearchNote[] = [];
@@ -38,7 +40,7 @@ export function initSearch(root: HTMLElement) {
       params.set('note', notes[match.doc].url);
       params.set('hit', String(preview.active));
     }
-    const hash = query ? '#' + params : '';
+    const hash = query ? '#' + params : directory.hash();
     if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
   }
 
@@ -100,7 +102,7 @@ export function initSearch(root: HTMLElement) {
       if (answer.matches.length) {
         const btn = document.createElement('button');
         btn.textContent = 'Search all series';
-        btn.onclick = () => { series.value = ''; update(); };
+        btn.onclick = () => { directory.restore(''); update(); };
         message.replaceChildren('No matches in this series. ', btn);
       } else if (answer.suggestion) {
         const btn = document.createElement('button');
@@ -162,7 +164,7 @@ export function initSearch(root: HTMLElement) {
     for (const row of archive.querySelectorAll<HTMLAnchorElement>('.post-row:not([hidden])')) {
       const key = fold(row.querySelector('.post-content')!.textContent ?? '');
       if (!groups.length || !groups.every(group => group.some(w => key.includes(w)))) continue;
-      if (series.value && row.closest('.post-group')?.querySelector('h2')?.textContent?.trim() !== series.value) continue;
+      if (row.closest('[data-post-group][hidden]')) continue;
       const link = document.createElement('a');
       link.href = row.href;
       link.textContent = row.querySelector('.post-title')!.textContent!;
@@ -256,7 +258,6 @@ export function initSearch(root: HTMLElement) {
     remember();
     if (!query) {
       body.hidden = hints.hidden = message.hidden = scope.hidden = true;
-      series.value = '';
       return;
     }
     results.setAttribute('aria-busy', 'true');
@@ -277,8 +278,8 @@ export function initSearch(root: HTMLElement) {
   function restore() {
     const params = new URLSearchParams(location.hash.slice(1));
     const text = params.get('q')?.slice(0, 160) || '';
+    directory.restore(text ? params.get('in') ?? '' : null);
     if (!text && !query) return;
-    series.value = params.get('in') ?? '';
     restoreNote = params.get('note') ?? '';
     restoreAnchor = params.get('at') ?? '';
     restoreHit = Number(params.get('hit')) || 0;
@@ -293,7 +294,7 @@ export function initSearch(root: HTMLElement) {
   });
   field.addEventListener('compositionend', () => { if (query !== field.value.trim()) update(); });
   clear.onclick = reset;
-  series.onchange = () => { update(); save(); };
+  series.onchange = () => { directory.sync(); update(); save(); };
   mobile.addEventListener('change', placePreview);
   window.addEventListener('hashchange', restore);
   root.addEventListener('click', event => {

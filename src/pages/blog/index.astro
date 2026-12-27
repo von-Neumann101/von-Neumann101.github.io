@@ -8,7 +8,12 @@ import { catalog } from '../../search/catalog';
 
 const posts = await getCollection('blog', ({ data }) => !data.draft);
 const { version } = await catalog(posts);
-const groups = groupPosts(posts);
+const groups = groupPosts(posts).map(({ series, entries }) => ({
+  id: series ? entries[0].id.split('/')[0] : 'notes',
+  name: series || 'Research notes',
+  shortName: series === 'Flow Matching and Diffusion Model' ? 'Flow Matching' : series || 'Research notes',
+  entries,
+}));
 const bilingual = new Set(posts.map(p => p.data.lang)).size > 1;
 
 const formatDate = (d: Date) =>
@@ -22,7 +27,7 @@ const formatDate = (d: Date) =>
   <section class="page-head">
     <div class="shell head-top">
       <h1 class="page-title">Blog</h1>
-      <span class="post-count tabular" data-filter-count>{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
+      <span class="post-count tabular" data-filter-count aria-live="polite">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
       <a href="/rss.xml" class="rss-link">
         <Icon name="rss" size={14} /> RSS
       </a>
@@ -31,10 +36,23 @@ const formatDate = (d: Date) =>
 
   {posts.length > 0 && <BlogSearch
     indexUrl={`/search/blog-${version}.json`}
-    series={groups.map(g => g.series || 'Research notes')}
+    series={groups.map(g => g.name)}
   />}
 
   <section id="blog-archive" class="section-band">
+    {groups.length > 1 && (
+      <nav class="series-nav" aria-label="Blog series" data-pagefind-ignore>
+        <div class="shell">
+          <a href="#top" data-series="" aria-current="true">All</a>
+          {groups.map(({ id, name, shortName, entries }) => (
+            <a href={`#${id}`} data-series={name} data-label={shortName} aria-label={name}>
+              <span>{shortName}<span class="full-name">{name.slice(shortName.length)}</span></span>
+              <small class="tabular">{entries.length}</small>
+            </a>
+          ))}
+        </div>
+      </nav>
+    )}
     <div class="shell">
       {posts.length > 0 ? (
         <>
@@ -46,11 +64,9 @@ const formatDate = (d: Date) =>
             </div>
           )}
 
-          {groups.map(({ series, entries }) => (
-            <section class="post-group" data-post-group>
-              <h2 class="series-name" id={series ? entries[0].id.split('/')[0] : 'notes'}>
-                {series || 'Research notes'}
-              </h2>
+          {groups.map(({ id, name, entries }) => (
+            <section class="post-group" data-post-group={name}>
+              <h2 class="series-name" id={id}>{name}</h2>
               <div class="post-list" data-post-list>
                 {entries.map((post) => {
                   const mins = readingMinutes(post.body);
@@ -116,6 +132,58 @@ const formatDate = (d: Date) =>
     padding-top: clamp(1.8rem, 3vw, 2.75rem);
   }
 
+  .section-band:has(.series-nav) {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .series-nav {
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 10;
+    background: var(--bg);
+    margin-bottom: clamp(1.6rem, 3vw, 2.5rem);
+  }
+
+  .series-nav .shell {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 clamp(1.25rem, 3vw, 2.3rem);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .series-nav a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .45rem;
+    position: relative;
+    margin-bottom: -1px;
+    padding-block: 1rem .91rem;
+    border-bottom: 2px solid transparent;
+    font-size: .94rem;
+    color: var(--ink-secondary);
+    transition: color .14s ease;
+  }
+
+  .series-nav a::before {
+    content: "";
+    position: absolute;
+    inset: 0 -.4rem;
+  }
+
+  .series-nav small {
+    font-size: .76rem;
+    color: var(--ink-muted);
+  }
+
+  .series-nav a:hover { color: var(--accent-bright); }
+  .series-nav a[aria-current] {
+    color: var(--ink);
+    font-weight: 550;
+    border-color: var(--accent);
+  }
+
   .filter-group {
     margin-bottom: 2rem;
     display: flex;
@@ -146,9 +214,12 @@ const formatDate = (d: Date) =>
     color: var(--ink-muted);
   }
 
-  .post-group + .post-group {
+  .post-group:not([hidden]) ~ .post-group:not([hidden]) {
     margin-top: 3.5rem;
   }
+
+  :global(html:has(#blog-archive)) { scroll-padding-top: var(--site-header-height); }
+  .series-name, .post-row { scroll-margin-top: 4.75rem; }
 
   .series-name {
     font-family: var(--font-serif);
@@ -225,6 +296,12 @@ const formatDate = (d: Date) =>
     color: var(--ink-muted);
   }
 
+  @media (max-width: 640px) {
+    .series-nav .shell { gap: 0 clamp(.7rem, 4.5vw, 1.6rem); }
+    .series-nav a { font-size: clamp(.78rem, 3.6vw, .91rem); padding-block: .8rem; }
+    .series-nav small, .series-nav .full-name { display: none; }
+  }
+
   @media (max-width: 760px) {
     .post-row {
       grid-template-columns: 1fr;
@@ -236,23 +313,3 @@ const formatDate = (d: Date) =>
     }
   }
 </style>
-
-<script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-lang-filter]');
-  buttons.forEach(button => {
-    button.addEventListener('click', () => {
-      const lang = button.dataset.langFilter;
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-      let visible = 0;
-      document.querySelectorAll<HTMLElement>('[data-post-list] .post-row').forEach(row => {
-        row.hidden = lang !== 'all' && row.lang !== lang;
-        if (!row.hidden) visible++;
-      });
-      document.querySelectorAll<HTMLElement>('[data-post-group]').forEach(group => {
-        group.hidden = !group.querySelector('.post-row:not([hidden])');
-      });
-      const count = document.querySelector<HTMLElement>('[data-filter-count]');
-      if (count) count.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
-    });
-  });
-</script>

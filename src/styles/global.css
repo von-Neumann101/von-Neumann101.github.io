@@ -7,6 +7,7 @@
 
 :root {
   color-scheme: dark;
+  --site-header-height: 84px;
   --bg: #090a0d;
   --surface: #0e1015;
   --surface-elevated: #14171f;
@@ -277,7 +278,7 @@ input:focus-visible {
 }
 
 .header-inner {
-  min-height: 84px;
+  min-height: var(--site-header-height);
   gap: 2.15rem;
 }
 
@@ -603,7 +604,8 @@ input:focus-visible {
 
 @media (max-width: 768px) {
   .shell { width: calc(100% - 2 * clamp(1.15rem, 5.8vw, 2.5rem)); }
-  .header-inner { min-height: 68px; gap: clamp(.65rem, 4vw, 1.55rem); }
+  :root { --site-header-height: 68px; }
+  .header-inner { gap: clamp(.65rem, 4vw, 1.55rem); }
   .brand-name, .header-actions::before { display: none; }
   .brand-mark { width: 32px; height: 32px; }
   .nav-links { gap: clamp(.85rem, 4.5vw, 1.7rem); }

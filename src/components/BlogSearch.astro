@@ -64,6 +64,7 @@ const { indexUrl, series } = Astro.props;
     margin-bottom: 1.75rem;
   }
 
+  .note-search:has(~ #blog-archive:not([hidden]) .series-nav) { margin-bottom: .45rem; }
   .note-search [hidden] { display: none; }
   .note-search button { cursor: pointer; }
   .note-search button:disabled { cursor: default; opacity: .4; }
