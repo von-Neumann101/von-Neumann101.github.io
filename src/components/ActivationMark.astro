@@ -1,0 +1,76 @@
+---
+// Fit the graphs into the same small box at build time. Each quadratic
+// segment passes through its two endpoints and a sample at its midpoint.
+function curve(f: (x: number) => number, from: number, to: number) {
+  const values = Array.from({ length: 21 }, (_, i) => f(from + (to - from) * i / 20));
+  const low = Math.min(...values);
+  const scale = 19 / (Math.max(...values) - low);
+  const y = values.map(v => 27.5 - (v - low) * scale);
+  let d = `M3 ${y[0].toFixed(1)}`;
+  for (let i = 0; i < 20; i += 2) {
+    const control = 2 * y[i + 1] - (y[i] + y[i + 2]) / 2;
+    d += `Q${4.5 + 1.5 * i} ${control.toFixed(1)} ${6 + 1.5 * i} ${y[i + 2].toFixed(1)}`;
+  }
+  return d;
+}
+
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+const marks = [
+  ['ReLU', 'M3 26.5H15.5L33 9'],
+  ['Sigmoid', curve(sigmoid, -5, 5)],
+  ['SiLU', curve(x => x * sigmoid(x), -4.8, 1.8)],
+  ['Gaussian', curve(x => Math.exp(-x * x / 2), -3, 3)],
+  ['Softplus', curve(x => Math.log1p(Math.exp(x)), -4, 4)],
+  ['Sine', curve(Math.sin, 0, 2 * Math.PI)],
+  ['Hardtanh', 'M3 27H11.5L24.5 9H33'],
+];
+---
+
+<svg class="brand-mark" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"
+  fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>{marks[0][0]}</title>
+  <path d={marks[0][1]} pathLength="1" stroke-dasharray="1 2" />
+</svg>
+<script is:inline data-marks={JSON.stringify(marks)}>
+  {
+    const mark = document.currentScript.previousElementSibling;
+    const curves = JSON.parse(document.currentScript.dataset.marks);
+    function chooseMark() {
+      let index = Math.floor(Math.random() * curves.length);
+      try {
+        const key = 'last-activation';
+        if (sessionStorage.getItem(key) === curves[index][0]) {
+          index = (index + 1 + Math.floor(Math.random() * (curves.length - 1))) % curves.length;
+        }
+        sessionStorage.setItem(key, curves[index][0]);
+      } catch { /* Random selection still works when storage is blocked. */ }
+      const [name, d] = curves[index];
+      mark.querySelector('title').textContent = name;
+      const path = mark.querySelector('path');
+      path.setAttribute('d', d);
+      if (!path.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const stroke = path.animate({ strokeDashoffset: ['1px', '0px'] }, {
+        duration: 320, easing: 'cubic-bezier(.35, 0, .4, 1)'
+      });
+
+      // Don't spend the stroke on layout before a long article can be seen.
+      if (window.PerformanceObserver?.supportedEntryTypes?.includes('paint') &&
+          !performance.getEntriesByType('paint').length) {
+        stroke.pause();
+        const start = () => {
+          observer.disconnect();
+          clearTimeout(timeout);
+          stroke.play();
+        };
+        const observer = new PerformanceObserver(start);
+        const timeout = setTimeout(start, 1000);
+        observer.observe({ type: 'paint', buffered: true });
+      }
+    }
+
+    // A speculative navigation should not replace the last visible selection.
+    if (document.prerendering) document.addEventListener('prerenderingchange', chooseMark, { once: true });
+    else chooseMark();
+    window.addEventListener('pageshow', event => { if (event.persisted) chooseMark(); });
+  }
+</script>

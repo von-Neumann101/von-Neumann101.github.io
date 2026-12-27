@@ -293,8 +293,6 @@ input:focus-visible {
   width: 36px;
   height: 36px;
   margin-left: -3px;
-  background: currentColor;
-  mask: url('/favicon.svg') center / contain no-repeat;
 }
 
 .brand-name {

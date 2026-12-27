@@ -3,6 +3,7 @@ import '../styles/global.css';
 import sansLatin from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
 import serifLatin from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
 import Icon from '../components/Icon.astro';
+import ActivationMark from '../components/ActivationMark.astro';
 import { profile } from '../data/profile';
 import { projects } from '../data/projects';
 
@@ -85,7 +86,7 @@ const nav = [
     <header class="site-header">
       <div class="shell header-inner">
         <a href="/" data-astro-prefetch="tap" class="brand-link" aria-label={`${profile.name} · Home`}>
-          <span class="brand-mark" aria-hidden="true"></span>
+          <ActivationMark />
           <span class="brand-name">{profile.handle}</span>
         </a>
 
