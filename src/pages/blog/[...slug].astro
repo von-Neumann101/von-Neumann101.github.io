@@ -331,19 +331,17 @@ const minutes = readingMinutes(post.body);
   .post-prose :global(.katex-display) {
     max-width: 100%;
     overflow-wrap: normal;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink-muted) 65%, transparent) transparent;
   }
 
-  .post-prose :global(.katex:not(.katex-display > .katex)) {
-    max-width: 100%;
-    overflow-x: auto;
-    display: inline-block;
-    vertical-align: middle;
+  /* Keep inline math on the text baseline. KaTeX can wrap at operators. */
+  .post-prose :global(.katex) {
     overflow-wrap: normal;
   }
 
   .post-prose:lang(zh) :global(.katex:not(.katex-display > .katex)) {
     margin-inline: .2em;
-    max-width: calc(100% - .4em);
   }
 
   .toc-rail {

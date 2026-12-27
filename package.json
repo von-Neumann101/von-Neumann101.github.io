@@ -26,6 +26,11 @@
     "remark-math": "^6.0.0",
     "tailwindcss": "4.3.5"
   },
+  "overrides": {
+    "rehype-katex": {
+      "katex": "$katex"
+    }
+  },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/markdown-remark": "7.2.0",

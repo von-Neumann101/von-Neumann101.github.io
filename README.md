@@ -32,7 +32,7 @@ npm run preview   # Preview production build
   - A query of two characters or a single Han character starts loading Pagefind while the user types. The latest query wins. The build omits the optional Pagefind UI bundles because the command palette renders its own results.
   - The blog also has its own passage search in development and production. `scripts/blog-passages.mjs` records headings, text, code, image descriptions and TeX while rendering each note. The build verifies the links in `/search/blog-<version>.json` against the published HTML. On first search intent, the browser fetches this file and builds a bigram index in a worker. Queries stay in the browser. Edit the glossary in `src/search/terms.ts` to add bilingual terms.
 - **Public metadata** at `/research.jsonld` connects the author’s public profile, papers, blog articles and projects. Its links use the configured site URL. The Pages workflow publishes the generated files without a live database or search service.
-- **Math** uses the same remark and rehype plugins for Markdown and MDX. Keep both configuration paths in sync when upgrading Astro.
+- **Math** uses the same remark and rehype plugins for Markdown and MDX. Keep both configuration paths in sync when upgrading Astro. The npm override makes `rehype-katex` render with the same KaTeX version that supplies `src/styles/math.css`. Mismatched versions can break subscript sizing and alignment.
 
 ## Updating Content
 
