@@ -3,8 +3,11 @@ import Layout from '../../layouts/Layout.astro';
 import Icon from '../../components/Icon.astro';
 import { getCollection } from 'astro:content';
 import { groupPosts, readingMinutes } from '../../data/blog';
+import BlogSearch from '../../components/BlogSearch.astro';
+import { catalog } from '../../search/catalog';
 
 const posts = await getCollection('blog', ({ data }) => !data.draft);
+const { version } = await catalog(posts);
 const groups = groupPosts(posts);
 const bilingual = new Set(posts.map(p => p.data.lang)).size > 1;
 
@@ -26,7 +29,12 @@ const formatDate = (d: Date) =>
     </div>
   </section>
 
-  <section class="section-band">
+  {posts.length > 0 && <BlogSearch
+    indexUrl={`/search/blog-${version}.json`}
+    series={groups.map(g => g.series || 'Research notes')}
+  />}
+
+  <section id="blog-archive" class="section-band">
     <div class="shell">
       {posts.length > 0 ? (
         <>
@@ -83,7 +91,7 @@ const formatDate = (d: Date) =>
 
 <style>
   .page-head {
-    padding-block: clamp(2.75rem, 5vw, 4.25rem) clamp(1.75rem, 3vw, 2.5rem);
+    padding-block: clamp(2.5rem, 4vw, 3.75rem) clamp(1.1rem, 2vw, 1.6rem);
   }
 
   .head-top {
@@ -105,7 +113,7 @@ const formatDate = (d: Date) =>
   .rss-link:hover { color: var(--accent-bright); }
 
   .section-band {
-    padding-top: clamp(2.25rem, 5vw, 3.75rem);
+    padding-top: clamp(1.8rem, 3vw, 2.75rem);
   }
 
   .filter-group {

@@ -16,6 +16,9 @@ function inspect(file, html) {
   function visit(node) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
     if (attrs.id) info.ids.add(attrs.id);
+    if (attrs['data-index'] && attrs.class?.split(' ').includes('note-search')) {
+      info.catalog = attrs['data-index'];
+    }
     if (node.tagName === 'html') info.lang = attrs.lang;
     if (node.tagName === 'main' && 'data-pagefind-body' in attrs) info.public = true;
     if (node.tagName === 'link' && attrs.rel === 'canonical') info.canonicals.push(attrs.href);
@@ -56,6 +59,25 @@ for (const [path, page] of pages) {
     }
   }
 }
+// A stale Markdown cache must never publish a search link with no target.
+const posts = new Set([...pages.keys()].filter(url => url.startsWith('/blog/') && url !== '/blog/'));
+if (posts.size) {
+  const catalog = pages.get('/blog/')?.catalog;
+  if (!files.has(catalog)) throw new Error('Missing blog index');
+  const notes = JSON.parse(await readFile(join(output, catalog), 'utf8'));
+  let count = 0;
+  for (const { url, blocks } of notes) {
+    if (!posts.delete(url)) throw new Error('Duplicate or nonpublic note: ' + url);
+    const seen = new Set();
+    for (const [id, text] of blocks) {
+      if (!text || seen.has(id) || !pages.get(url).ids.has(id)) errors.push('Invalid passage ' + url + '#' + id);
+      seen.add(id);
+      count++;
+    }
+  }
+  if (posts.size) errors.push('Unindexed notes: ' + [...posts].join(', '));
+  console.log(`Checked ${count} search anchors in ${notes.length} public notes.`);
+}
 if (errors.length) throw new Error(errors.join('\n'));
 console.log(`Checked canonical URLs, internal links and anchors on ${pages.size} public pages.`);
 
@@ -72,7 +94,7 @@ try {
     forceLanguage: bilingual ? 'zh' : 'en',
     excludeSelectors: [
       'button', 'nav', '.toc-rail', '.katex-html', 'annotation', '.pub-list', '.post-list',
-      '.hero-visual', '.paper-cta', '.back-link', '.filter-bar',
+      '.hero-visual', '.paper-cta', '.back-link', '.filter-group',
     ],
   }));
   for (const [path, page] of pages) {

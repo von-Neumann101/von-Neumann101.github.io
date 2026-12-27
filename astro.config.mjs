@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
-import { unified } from '@astrojs/markdown-remark';
+import { unified, rehypeHeadingIds } from '@astrojs/markdown-remark';
+import { blogPassages } from './scripts/blog-passages.mjs';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
@@ -8,7 +9,7 @@ import rehypeKatex from 'rehype-katex';
 
 // The installed MDX integration reads plugin lists directly, while Astro's
 // Markdown renderer accepts a unified processor. Keep both paths in sync.
-const math = { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] };
+const math = { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex, rehypeHeadingIds, blogPassages] };
 
 export default defineConfig({
   site: 'https://von-neumann101.github.io',

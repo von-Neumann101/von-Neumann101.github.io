@@ -1,0 +1,299 @@
+---
+import Icon from './Icon.astro';
+
+interface Props { indexUrl: string; series: string[] }
+const { indexUrl, series } = Astro.props;
+---
+
+<div class="shell note-search" data-index={indexUrl} data-pagefind-ignore>
+  <search class="find-line" aria-label="Blog">
+    <Icon name="search" size={21} />
+    <input id="find-note" type="search" placeholder="Search notes, sections, and code…"
+      aria-label="Search all blog notes" aria-keyshortcuts="/" aria-controls="note-results"
+      spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="160" />
+    <kbd aria-hidden="true">/</kbd>
+    <button class="reset-query" type="button" aria-label="Clear search" title="Clear search (Esc)" hidden>
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+    </button>
+  </search>
+
+  <section id="note-results" aria-label="Search results" hidden>
+    <div class="find-summary">
+      <span class="tabular" role="status" aria-live="polite" data-summary></span>
+      <label class="find-scope" hidden>
+        <select aria-label="Limit results to a series">
+          <option value="">All series</option>
+          {series.map(name => <option value={name}>{name}</option>)}
+        </select>
+        <Icon name="chevron" size={14} />
+      </label>
+      <span class="find-keys" hidden><kbd>↑</kbd><kbd>↓</kbd> Notes　<kbd>↵</kbd> Open　<kbd>Esc</kbd> Clear</span>
+    </div>
+    <div class="find-body" hidden>
+      <div class="find-notes" role="group" aria-label="Matching articles"></div>
+      <section id="match-preview" aria-label="Matching passages">
+        <a class="find-title"><span></span><Icon name="arrow-up-right" size={18} /></a>
+        <div class="find-locator">
+          <div class="find-track" title="Click or drag to move between matching passages" role="slider" aria-label="Location in article" tabindex="0" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+            <svg aria-hidden="true" viewBox="0 0 1000 22" preserveAspectRatio="none">
+              <path d="" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            </svg>
+          </div>
+          <span data-position class="tabular"></span>
+          <button type="button" class="previous-match" aria-label="Previous passage" title="Previous passage"><Icon name="chevron" size={16} /></button>
+          <button type="button" class="next-match" aria-label="Next passage" title="Next passage"><Icon name="chevron" size={16} /></button>
+        </div>
+        <div class="find-passages"></div>
+      </section>
+    </div>
+    <div class="find-message" hidden></div>
+  </section>
+</div>
+
+<noscript><style is:global>.note-search { display: none; }</style></noscript>
+<script>
+  import { initSearch } from '../search/client';
+  const root = document.querySelector<HTMLElement>('.note-search');
+  if (root) initSearch(root);
+</script>
+
+<style is:global>
+  .note-search {
+    --result-height: clamp(24rem, 100dvh - 23rem, 46rem);
+    --gutter: clamp(1.4rem, 3.2vw, 3rem);
+    margin-bottom: 1.75rem;
+  }
+
+  .note-search [hidden] { display: none; }
+  .note-search button { cursor: pointer; }
+  .note-search button:disabled { cursor: default; opacity: .4; }
+  .note-search button:not(:disabled):hover { color: var(--accent-bright); }
+  .note-search kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding-inline: .3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    font: .76rem var(--font-sans);
+    color: var(--ink-muted);
+  }
+
+  .find-line {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    height: 3.45rem;
+    color: var(--ink-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding-inline: 1rem;
+    transition: border-color 120ms;
+  }
+  .find-line:focus-within { border-color: var(--accent); color: var(--accent-bright); }
+  .find-line input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: none;
+    color: var(--ink);
+    font-size: 1.025rem;
+    letter-spacing: -.012em;
+    outline: none;
+  }
+  .find-line input::placeholder { color: var(--ink-muted); }
+  .find-line input::-webkit-search-cancel-button { display: none; }
+  .reset-query { padding: .65rem; margin-right: -.55rem; }
+  .find-summary {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 4rem;
+    font-size: .88rem;
+    color: var(--ink-secondary);
+  }
+  .find-scope { position: relative; max-width: 36%; min-width: 0; }
+  .find-scope select {
+    field-sizing: content;
+    max-width: 100%;
+    padding: .55rem 1.2rem .55rem 0;
+    text-overflow: ellipsis;
+    appearance: none;
+    background: var(--bg);
+    cursor: pointer;
+    color: var(--ink);
+    font-size: .84rem;
+  }
+  .find-scope svg { position: absolute; pointer-events: none; top: calc(50% - 7px); right: 0; transform: rotate(90deg); }
+  .find-keys { margin-left: auto; color: var(--ink-muted); font-size: .76rem; }
+  .find-keys kbd { margin-right: .25rem; height: 1.2rem; min-width: 1.24rem; }
+  .find-body {
+    display: grid;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    border-top: 1px solid var(--border);
+    min-height: 17rem;
+  }
+  .find-notes, .find-passages {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    overscroll-behavior: contain;
+  }
+  .find-notes {
+    position: relative;
+    max-height: var(--result-height);
+    border-right: 1px solid var(--border);
+    padding-block: .75rem;
+  }
+  .find-option {
+    display: grid;
+    width: 100%;
+    gap: .26rem 1rem;
+    grid-template-columns: minmax(0,1fr) auto;
+    padding: 1.05rem 1.2rem;
+    text-align: left;
+    line-height: 1.45;
+    border-left: 2px solid transparent;
+    overflow-wrap: anywhere;
+  }
+  .find-option strong { font-size: 1.04rem; font-weight: 510; letter-spacing: -.016em; }
+  .find-option small { font-size: .78rem; color: var(--ink-muted); }
+  .find-option .tabular { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+  .find-option[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .find-option[aria-pressed="true"] .tabular { color: var(--accent-bright); }
+  #match-preview {
+    max-height: var(--result-height);
+    display: flex;
+    flex-direction: column;
+    padding: 1.75rem 0 0 var(--gutter);
+  }
+  .find-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .85rem;
+    line-height: 1.22;
+    font: 440 clamp(1.55rem, 2.3vw, 1.95rem)/1.22 var(--font-serif);
+    letter-spacing: -.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .find-title:hover { color: var(--accent-bright); }
+  .find-title svg { flex: none; color: var(--ink-muted); }
+  .find-locator {
+    display: flex;
+    align-items: center;
+    padding: .65rem 0 .85rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink-muted);
+  }
+  .find-locator[hidden] + .find-passages { margin-top: .8rem; border-top: 1px solid var(--border); }
+  .find-track {
+    position: relative;
+    flex: 1;
+    height: 2.4rem;
+    display: flex;
+    align-items: center;
+    isolation: isolate;
+    cursor: crosshair;
+    touch-action: pan-y;
+    margin-inline: 2px 1.1rem;
+    color: var(--ink-secondary);
+  }
+  .find-track::before, .find-track::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    height: 1px;
+    background: var(--border-strong);
+  }
+  .find-track svg { width: 100%; height: 22px; }
+  .find-track::after {
+    z-index: 1;
+    width: 3px;
+    height: 22px;
+    left: var(--position);
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--accent-bright);
+  }
+  .find-locator button {
+    display: grid;
+    place-items: center;
+    min-width: 2.1rem;
+    height: 2.4rem;
+  }
+  .previous-match svg { transform: rotate(180deg); }
+  [data-position] { margin-right: .6rem; color: var(--ink-secondary); font-size: .8rem; }
+  .find-passages { position: relative; padding-inline: 2px .48rem; }
+  .find-passage {
+    display: block;
+    padding: 1.05rem 0 1.2rem;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+    color: var(--ink-secondary);
+    line-height: 1.78;
+    font-size: .945rem;
+  }
+  .find-passage:last-child { border: 0; }
+  .more-passages {
+    display: block;
+    width: 100%;
+    padding-block: .78rem;
+    font-size: .83rem;
+    color: var(--accent-bright);
+    text-align: left;
+  }
+  .find-passage small {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .27rem;
+    color: var(--ink-muted);
+    font-size: .8rem;
+    font-weight: 520;
+  }
+  .find-passage small::after { content: '↗'; margin-left: auto; }
+  .find-passage[aria-current], .find-passage:hover { color: var(--ink); }
+  .find-passage[aria-current] small, .find-passage:hover small { color: var(--accent-bright); }
+  .find-passage[aria-current] small::before { content: ""; width: 3px; height: .82rem; background: currentColor; flex: none; }
+  .note-search mark {
+    color: var(--accent-bright);
+    background: var(--accent-soft);
+    box-decoration-break: clone;
+    border-radius: .15rem;
+    font-weight: 575;
+  }
+  .find-message { padding-block: 1.25rem; color: var(--ink-secondary); overflow-wrap: anywhere; }
+  .find-message a, .find-message button { color: var(--accent-bright); }
+  .find-message a { display: block; padding-block: .6rem; }
+  .find-option:focus-visible, .find-passage:focus-visible { outline-offset: -2px; }
+  @media (max-width: 760px) {
+    .note-search { margin-bottom: 1.35rem; }
+    .find-line { height: 3rem; padding-inline: .8rem; gap: .65rem; }
+    .find-line input { font-size: 1rem; }
+    .find-keys, .find-line kbd { display: none !important; }
+    .find-body { display: block; min-height: 0; }
+    .find-summary { min-height: 3.2rem; justify-content: space-between; gap: .5rem; font-size: .83rem; }
+    .find-scope select { font-size: .8rem; }
+    .find-notes { max-height: none; overflow: visible; border: none; padding: 0; }
+    .find-option { padding: .83rem .7rem; border-bottom: 1px solid var(--border); }
+    .find-option[aria-pressed="true"] { border-bottom-color: transparent; }
+    #match-preview {
+      padding: 0 .6rem 0 .7rem;
+      border-bottom: 1px solid var(--border-strong);
+      max-height: clamp(15rem, 44svh, 28rem);
+    }
+    .find-locator { padding: .18rem 0; }
+    .find-title { display: none; }
+    .find-passages { padding: 0 .1rem; overscroll-behavior: auto; }
+    .find-passage { font-size: .9rem; padding-block: .8rem; }
+    .find-locator button { min-width: 2.4rem; height: 2.65rem; }
+  }
+</style>

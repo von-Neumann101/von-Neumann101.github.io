@@ -48,6 +48,14 @@ const minutes = readingMinutes(post.body);
   lang={post.data.lang}
   ogType="article"
 >
+  <div slot="reader-tools" class="shell reader-find" hidden>
+    <a class="search-return" href="/blog/">← Results <span></span></a>
+    <span class="tabular" data-page-position></span>
+    <button type="button" data-prev-hit aria-label="Previous matching passage"><Icon name="chevron" /></button>
+    <button type="button" data-next-hit aria-label="Next matching passage"><Icon name="chevron" /></button>
+    <button type="button" data-close-hits aria-label="Close search highlights">×</button>
+  </div>
+
   <article class="post-shell">
     <header class="post-header">
       <div class="shell post-header-inner">
@@ -68,8 +76,8 @@ const minutes = readingMinutes(post.body);
           <span>{post.data.lang === 'zh' ? '中文' : 'English'}</span>
         </div>
 
-        <h1 class="post-h1">{post.data.title}</h1>
-        <p class="post-lead">{post.data.description}</p>
+        <h1 id="post-title" class="post-h1">{post.data.title}</h1>
+        <p id="post-summary" class="post-lead">{post.data.description}</p>
 
         {linkedPaper && (
           <a href={`/papers/${linkedPaper.slug}/`} class="paper-banner panel panel-interactive">
@@ -132,6 +140,49 @@ const minutes = readingMinutes(post.body);
 </Layout>
 
 <style>
+  .reader-find:not([hidden]) {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    font-size: .86rem;
+    color: var(--ink-secondary);
+    gap: .25rem;
+  }
+
+  .search-return {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-width: 0;
+    white-space: nowrap;
+    margin-right: auto;
+    min-height: 44px;
+  }
+
+  .search-return span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--accent-bright);
+  }
+  .reader-find button { display: grid; place-items: center; width: 2.25rem; height: 44px; cursor: pointer; }
+  .reader-find .tabular { white-space: nowrap; font-size: .78rem; }
+  .reader-find button:disabled { opacity: .38; cursor: default; }
+  .reader-find button:hover:not(:disabled), .search-return:hover { color: var(--accent-bright); }
+  [data-prev-hit] { transform: rotate(180deg); }
+  [data-close-hits] { font-size: 1.28rem; }
+  :global(html:has(.reader-find:not([hidden]))) { scroll-padding-top: 8.25rem; }
+  :global(body:has(.reader-find:not([hidden]))) .toc-rail { top: 8.25rem; max-height: calc(100dvh - 9rem); }
+
+  .post-shell :global(.search-target) {
+    box-shadow: -3px 0 var(--accent);
+    background-color: var(--accent-soft);
+    outline: 5px solid var(--accent-soft);
+  }
+  :global(::highlight(query)) {
+    background-color: var(--accent-bright);
+    color: var(--bg);
+  }
+
   .post-header {
     padding-block: clamp(2.5rem, 4.5vw, 4rem) clamp(1.75rem, 3vw, 2.5rem);
   }
@@ -391,6 +442,14 @@ const minutes = readingMinutes(post.body);
 </style>
 
 <script>
+  function followSearch() {
+    if (location.hash.startsWith('#q=') || document.querySelector('.search-target')) {
+      void import('../../search/landing').then(({ locatePassage }) => locatePassage());
+    }
+  }
+  followSearch();
+  window.addEventListener('hashchange', followSearch);
+
   const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
   if (tocLinks.length > 0) {
     tocLinks.forEach((link) => {
