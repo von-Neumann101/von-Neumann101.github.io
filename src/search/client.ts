@@ -164,7 +164,7 @@ export function initSearch(root: HTMLElement) {
     for (const row of archive.querySelectorAll<HTMLAnchorElement>('.post-row:not([hidden])')) {
       const key = fold(row.querySelector('.post-content')!.textContent ?? '');
       if (!groups.length || !groups.every(group => group.some(w => key.includes(w)))) continue;
-      if (row.closest('[data-post-group][hidden]')) continue;
+      if (series.value && !row.closest('.post-group[open]')) continue;
       const link = document.createElement('a');
       link.href = row.href;
       link.textContent = row.querySelector('.post-title')!.textContent!;

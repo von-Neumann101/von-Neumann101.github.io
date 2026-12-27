@@ -8,7 +8,7 @@ const { indexUrl, series } = Astro.props;
 <div class="shell note-search" data-index={indexUrl} data-pagefind-ignore>
   <search class="find-line" aria-label="Blog">
     <Icon name="search" size={21} />
-    <input id="find-note" type="search" placeholder="Search notes, sections, and code…"
+    <input id="find-note" type="search" placeholder="Search all notes…"
       aria-label="Search all blog notes" aria-keyshortcuts="/" aria-controls="note-results"
       spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="160" />
     <kbd aria-hidden="true">/</kbd>
@@ -64,7 +64,6 @@ const { indexUrl, series } = Astro.props;
     margin-bottom: 1.75rem;
   }
 
-  .note-search:has(~ #blog-archive:not([hidden]) .series-nav) { margin-bottom: .45rem; }
   .note-search [hidden] { display: none; }
   .note-search button { cursor: pointer; }
   .note-search button:disabled { cursor: default; opacity: .4; }
