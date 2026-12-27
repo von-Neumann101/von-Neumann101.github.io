@@ -1,5 +1,4 @@
-// The open series also scopes search. Existing links to /blog/#cs336 and
-// equivalent fragments open the corresponding list directly.
+// The open category also scopes search.
 export function initArchive(archive: HTMLElement, series: HTMLSelectElement, field: HTMLInputElement) {
   const defaultHint = field.placeholder;
   const groups = [...archive.querySelectorAll<HTMLDetailsElement>('[data-post-group]')];
@@ -22,8 +21,8 @@ export function initArchive(archive: HTMLElement, series: HTMLSelectElement, fie
       if (link.dataset.jump === series.value) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
-    field.placeholder = current ? 'Search ' + current.dataset.label + '…' : defaultHint;
-    field.setAttribute('aria-label', current ? 'Search within ' + series.value : 'Search all blog notes');
+    field.placeholder = current ? 'Search ' + series.value + '…' : defaultHint;
+    field.setAttribute('aria-label', current ? 'Search within ' + series.value : 'Search all blog posts');
   }
 
   function choose(group?: HTMLDetailsElement) {
@@ -67,7 +66,10 @@ export function initArchive(archive: HTMLElement, series: HTMLSelectElement, fie
   }
 
   function restore(name: string | null) {
-    series.value = name ?? groups.find(group => group.id === location.hash.slice(1))?.dataset.postGroup ?? '';
+    // Old bookmarks and saved searches for AI-related still reach the paper notes.
+    const id = location.hash === '#ai-related' ? 'paper-notes' : location.hash.slice(1);
+    series.value = name === 'AI-related' ? '论文笔记'
+      : name ?? groups.find(group => group.id === id)?.dataset.postGroup ?? '';
     sync();
   }
   return { hash, restore, sync };

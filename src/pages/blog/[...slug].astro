@@ -8,13 +8,14 @@ import { groupPosts, readingMinutes } from '../../data/blog';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return groupPosts(posts).flatMap(({ series, entries }) =>
+  return groupPosts(posts).flatMap(({ id, entries }) =>
     entries.map((post, index) => ({
       params: { slug: post.id },
       props: {
         post,
-        prev: entries[index + (series ? -1 : 1)] ?? null,
-        next: entries[index + (series ? 1 : -1)] ?? null,
+        groupId: id,
+        prev: entries[index + (post.data.part ? -1 : 1)] ?? null,
+        next: entries[index + (post.data.part ? 1 : -1)] ?? null,
         total: entries.length,
       },
     }))
@@ -23,12 +24,13 @@ export async function getStaticPaths() {
 
 interface Props {
   post: CollectionEntry<'blog'>;
+  groupId: string;
   total: number;
   prev: CollectionEntry<'blog'> | null;
   next: CollectionEntry<'blog'> | null;
 }
 
-const { post, prev, next, total } = Astro.props;
+const { post, groupId, prev, next, total } = Astro.props;
 const { Content, headings } = await render(post);
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const linkedPaper = post.data.paperSlug
@@ -61,8 +63,8 @@ const minutes = readingMinutes(post.body);
       <div class="shell post-header-inner">
         <a href="/blog/" class="back-link">← Blog</a>
         {series && (
-          <a class="course-link" href={`/blog/#${post.id.split('/')[0]}`}>
-            {series} · {post.data.part} / {total}
+          <a class="category-link" href={`/blog/#${groupId}`}>
+            {series}{post.data.part && ` · ${post.data.part} / ${total}`}
           </a>
         )}
 
@@ -212,7 +214,7 @@ const minutes = readingMinutes(post.body);
     color: var(--ink);
   }
 
-  .course-link {
+  .category-link {
     display: block;
     width: fit-content;
     margin-bottom: 0.5rem;
@@ -221,7 +223,7 @@ const minutes = readingMinutes(post.body);
     color: var(--accent-bright);
   }
 
-  .course-link:hover { text-decoration: underline; }
+  .category-link:hover { text-decoration: underline; }
 
   .post-meta {
     display: flex;

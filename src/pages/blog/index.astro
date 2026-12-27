@@ -9,10 +9,9 @@ import { catalog } from '../../search/catalog';
 
 const posts = await getCollection('blog', ({ data }) => !data.draft);
 const { version } = await catalog(posts);
-const groups = groupPosts(posts).map(({ series, entries }) => ({
-  id: series ? entries[0].id.split('/')[0] : 'notes',
+const groups = groupPosts(posts).map(({ id, series, entries }) => ({
+  id,
   name: series || 'Research notes',
-  shortName: series === 'Flow Matching and Diffusion Model' ? 'Flow Matching' : series || 'Research notes',
   entries,
 }));
 const bilingual = new Set(posts.map(p => p.data.lang)).size > 1;
@@ -23,7 +22,7 @@ const formatDate = (d: Date) =>
 
 <Layout
   title="Blog"
-  description="Research and course notes on AI, interpretability, multimodal models, language modeling, and diffusion."
+  description="Essays on AI experiments and reading notes on research papers."
 >
   <!-- Prefetch just the destination document for deliberate hover, including
        links drawn dynamically by passage search. Keep media behind a tap. -->
@@ -62,8 +61,8 @@ const formatDate = (d: Date) =>
             </div>
           )}
 
-          {groups.map(({ id, name, shortName, entries }) => (
-            <details class="post-group" name="blog-series" id={id} data-post-group={name} data-label={shortName}>
+          {groups.map(({ id, name, entries }) => (
+            <details class="post-group" name="blog-series" id={id} data-post-group={name}>
               <summary class="series-heading">
                 <h2 class="series-name">{name}</h2>
                 <span class="toggle-mark" aria-hidden="true"></span>

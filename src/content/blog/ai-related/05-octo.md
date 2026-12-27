@@ -3,7 +3,7 @@ title: "Octo"
 description: "从任务与观测的编码出发，梳理 Octo 的分块注意力掩码，以及读出头如何用扩散模型生成动作。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 5
 tags: ["具身智能", "多模态", "扩散模型"]
 ---

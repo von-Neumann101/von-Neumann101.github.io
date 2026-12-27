@@ -3,7 +3,7 @@ title: "Let Denoising Generative Models Denoise"
 description: "区分扩散模型的预测空间和损失空间，借助低维流形实验理解 JiT 为什么直接预测干净图像。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 9
 tags: ["扩散模型"]
 ---

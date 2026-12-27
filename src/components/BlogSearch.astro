@@ -8,8 +8,8 @@ const { indexUrl, series } = Astro.props;
 <div class="shell note-search" data-index={indexUrl} data-pagefind-ignore>
   <search class="find-line" aria-label="Blog">
     <Icon name="search" size={21} />
-    <input id="find-note" type="search" placeholder="Search all notes…"
-      aria-label="Search all blog notes" aria-keyshortcuts="/" aria-controls="note-results"
+    <input id="find-note" type="search" placeholder="Search all posts…"
+      aria-label="Search all blog posts" aria-keyshortcuts="/" aria-controls="note-results"
       spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="160" />
     <kbd aria-hidden="true">/</kbd>
     <button class="reset-query" type="button" aria-label="Clear search" title="Clear search (Esc)" hidden>
@@ -21,8 +21,8 @@ const { indexUrl, series } = Astro.props;
     <div class="find-summary">
       <span class="tabular" role="status" aria-live="polite" data-summary></span>
       <label class="find-scope" hidden>
-        <select aria-label="Limit results to a series">
-          <option value="">All series</option>
+        <select aria-label="Limit results to a category">
+          <option value="">All categories</option>
           {series.map(name => <option value={name}>{name}</option>)}
         </select>
         <Icon name="chevron" size={14} />

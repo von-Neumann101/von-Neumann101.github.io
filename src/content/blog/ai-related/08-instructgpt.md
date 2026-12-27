@@ -3,7 +3,7 @@ title: "InstructGPT"
 description: "用一张图梳理 RLHF 的三个步骤，包括监督微调、奖励模型训练和 PPO。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 8
 tags: ["模型适配", "强化学习"]
 ---

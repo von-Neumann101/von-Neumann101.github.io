@@ -3,7 +3,7 @@ title: "LoRA"
 description: "把权重增量写成两个矩阵的乘积，计算低秩微调的参数量，并说明如何初始化两个矩阵。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 7
 tags: ["模型适配"]
 ---

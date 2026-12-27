@@ -3,7 +3,7 @@ title: "LLaVA"
 description: "记录 LLaVA 如何把图像特征投影到语言模型的嵌入空间，以及如何用多轮对话完成视觉指令微调。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 2
 tags: ["多模态", "模型适配"]
 ---

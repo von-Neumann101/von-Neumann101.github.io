@@ -1,14 +1,14 @@
 ---
 interface Props {
-  groups: { id: string; name: string; shortName: string }[];
+  groups: { id: string; name: string }[];
 }
 const { groups } = Astro.props;
 ---
 
-<nav class="series-rail" aria-label="Jump to series" data-pagefind-ignore>
-  {groups.map(({ id, name, shortName }) => (
+<nav class="series-rail" aria-label="Jump to category" data-pagefind-ignore>
+  {groups.map(({ id, name }) => (
     <a href={`#${id}`} data-jump={name} aria-label={name}>
-      <span>{shortName}</span>
+      <span>{name}</span>
     </a>
   ))}
 </nav>

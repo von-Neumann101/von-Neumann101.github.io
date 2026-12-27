@@ -3,7 +3,7 @@ title: "OpenVLA"
 description: "从视觉编码器到分词器，看 OpenVLA 如何把连续的机器人动作离散化，让语言模型逐个预测动作标记。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 4
 tags: ["具身智能", "多模态"]
 ---

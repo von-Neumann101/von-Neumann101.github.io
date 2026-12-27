@@ -15,6 +15,7 @@ export default defineConfig({
   site: 'https://von-neumann101.github.io',
   output: 'static',
   trailingSlash: 'always',
+  redirects: { '/blog/ai-related/12-reflections/': '/blog/#essays' },
   // Only marked internal links participate. Astro falls back to a normal
   // prefetch on browsers without the Speculation Rules API.
   prefetch: { defaultStrategy: 'hover' },

@@ -3,7 +3,7 @@ title: "World Model"
 description: "从赛车和 VizDoom 两个实验看智能体如何预测下一帧，在模拟环境里训练策略，再把策略带回真实环境。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 1
 tags: ["生成模型", "强化学习"]
 ---
@@ -20,7 +20,7 @@ tags: ["生成模型", "强化学习"]
 
 <a class="note-figure" href="/notes/ai-related/01-world-model/02.png" style="max-width:730px"><img src="/notes/ai-related/01-world-model/02.png" width="1321" height="387" alt="VAE 将游戏画面编码为潜变量并重建图像" loading="lazy" decoding="async" /></a>
 
-VAE用于把一帧映射到[Latent Space](/blog/flow-matching/04-latent-spaces/#latent-spaces)并把其中的向量映射回原来的帧，既可以降低维度以减少计算成本，也可以进行特征提取
+VAE用于把一帧映射到 Latent Space 并把其中的向量映射回原来的帧，既可以降低维度以减少计算成本，也可以进行特征提取
 
 ### MDN-RNN (M) Model
 

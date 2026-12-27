@@ -37,7 +37,7 @@ const items: CommandItem[] = [
     title: post.data.title,
     subtitle: `${post.data.lang.toUpperCase()} · ${post.data.tags.join(' · ')}`,
     href: `/blog/${post.id}/`,
-    keywords: `${post.data.title} ${post.data.description} ${post.data.tags.join(' ')} ${post.data.lang}`,
+    keywords: `${post.data.title} ${post.data.series ?? ''} ${post.data.description} ${post.data.tags.join(' ')} ${post.data.lang}`,
   })),
   ...projects.map((prj) => ({
     group: 'Projects',

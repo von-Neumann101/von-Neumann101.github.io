@@ -94,16 +94,16 @@ export function initSearch(root: HTMLElement) {
     const total = matches.reduce((sum, item) => sum + (item.hits[0] === -2 ? 0 : item.hits.length), 0);
     const detail = total ? ' · ' + total + (total === 1 ? ' passage' : ' passages') : '';
     status.textContent = matches.length
-      ? matches.length + (matches.length === 1 ? ' note' : ' notes') + detail
-      : 'No matching notes';
+      ? matches.length + (matches.length === 1 ? ' post' : ' posts') + detail
+      : 'No matching posts';
     body.hidden = hints.hidden = !matches.length;
     message.hidden = !!matches.length;
     if (!matches.length) {
       if (answer.matches.length) {
         const btn = document.createElement('button');
-        btn.textContent = 'Search all series';
+        btn.textContent = 'Search all categories';
         btn.onclick = () => { directory.restore(''); update(); };
-        message.replaceChildren('No matches in this series. ', btn);
+        message.replaceChildren('No matches in this category. ', btn);
       } else if (answer.suggestion) {
         const btn = document.createElement('button');
         btn.textContent = answer.suggestion;

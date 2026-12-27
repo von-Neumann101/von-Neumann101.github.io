@@ -3,7 +3,7 @@ title: "Transformer Circuits"
 description: "从残差流和路径展开出发，拆解 QK 与 OV 电路，再看两层注意力如何组成归纳头。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 10
 tags: ["可解释性", "注意力"]
 ---

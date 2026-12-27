@@ -3,7 +3,7 @@ title: "CLIP"
 description: "从一批图文对构造相似度矩阵，比较两个方向的对比损失，并看温度参数和文本模板如何影响预测。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 6
 tags: ["多模态"]
 ---

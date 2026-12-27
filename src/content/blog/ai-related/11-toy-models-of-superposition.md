@@ -3,7 +3,7 @@ title: "Toy Models of Superposition"
 description: "当特征多于可用维度时，模型怎样决定哪些特征共用一个方向？从稀疏性、干扰和相变看叠加的几何结构。"
 pubDate: "2026-12-27"
 lang: "zh"
-series: "AI-related"
+series: "论文笔记"
 part: 11
 tags: ["可解释性", "神经网络"]
 ---
