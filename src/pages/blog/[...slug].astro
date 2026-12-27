@@ -256,6 +256,19 @@ const minutes = readingMinutes(post.body);
     cursor: zoom-in;
   }
 
+  .post-prose :global(.note-pair) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    margin-block: 1.35rem;
+  }
+
+  .post-prose :global(.note-pair .note-figure) {
+    min-width: 0;
+    margin: 0;
+  }
+
   .post-prose :global(.note-figure img) {
     display: block;
     width: 100%;

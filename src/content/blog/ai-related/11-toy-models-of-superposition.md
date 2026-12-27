@@ -1,0 +1,527 @@
+---
+title: "Toy Models of Superposition"
+description: "当特征多于可用维度时，模型怎样决定哪些特征共用一个方向？从稀疏性、干扰和相变看叠加的几何结构。"
+pubDate: "2026-12-27"
+lang: "zh"
+series: "AI-related"
+part: 11
+tags: ["可解释性", "神经网络"]
+---
+
+[原文 · Toy Models of Superposition](https://transformer-circuits.pub/2022/toy_model/index.html)
+
+> 为什么神经元有时与特征对齐（CNN），有时却不对齐（大部分）？为什么某些模型和任务会产生大量这样的清晰神经元，而在另一些模型和任务中，它们却极其罕见？
+
+考虑这样一个玩具模型：我们训练模型，将五个重要性（均方误差损失中的一个标量乘数）不同的特征嵌入二维空间，随后添加一个 ReLU 来进行过滤，并改变这些特征的稀疏程度。
+
+随着稀疏性（特征等于 0 的概率）增加，模型**使用“叠加”来表示多于维度数量的特征**。\
+一般来说，模型内部会出现维度的压缩，比如五个特征 $X=(x_1,x_2,x_3,x_4,x_5)$，$W_i\in\mathbb R^2$ 表示第 $i$ 个特征的方向，模型内部：
+$$
+h=x_1W_1+x_2W_2+\cdots+x_5W_5
+$$
+经过模型可能会被干扰（因为强行进行维度压缩了），比如我们想从输出 $h$ 里解码出原来的：
+$$
+x_i' = \operatorname{ReLU}(W_i^\top h)/\|W_i\|^2 = \operatorname{ReLU}\left( \underbrace{\|W_i\|^2x_i}_{\text{自身信号}} + \underbrace{\sum_{j\ne i}(W_i^\top W_j)x_j}_{\text{其他特征的干扰}} \right)/\|W_i\|^2
+$$
+并不一定有 $x_i'=x_i$，这是因为 $W_i^TW_j$ 不一定为 0（如果不理解，[后面会说](#叠加假说)）
+
+所以，对于稀疏矩阵，**大部分的维度是 0，特征向量实际的维度不高**，为了使得**其他特征的干扰减少**，模型训练出的特征就会更加趋向下面的图：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/01.png" style="max-width:700px"><img src="/notes/ai-related/11-toy-models-of-superposition/01.png" width="1349" height="597" alt="输入稀疏度增加时二维空间容纳的特征方向" loading="lazy" decoding="async" /></a>
+
+> 由此，我们提出一个假设：实际观察到的神经网络，在某种意义上，是在带有噪声地模拟更大、且高度稀疏的网络。\
+> 我们训练出的模型，可能可以理解成与一个想象中大得多的模型在做“同样的事”；那个更大的模型表示着完全相同的特征，但不存在特征之间的干扰。\
+> 对于可解释性研究者，我们的主要贡献是：**在一个相对自然的实验设置下，直接展示了人工神经网络中确实会出现叠加**，这意味着它也可能发生在实际模型中。
+
+笔者思考：特征 0 越多你就越不确定哪里可能出现 0，而且由于 0 经常出现非正交向量的乘积不容易出现，所以尽量让特征能覆盖更多的方向 如果向量每个地方都不为 0，那就根据重要性，保留重要的特征
+
+## 定义与动机：特征、方向与叠加
+我们希望神经网络的性质：
+- **可分解性（decomposability）**：网络表示可以用能够独立理解的特征来描述
+- **线性性（linearity）**：特征由方向来表示
+
+线性性能保证我们可以找到这种“特征”的分解——激活空间中的哪些方向（由参数决定），分别对应输入中的哪些独立特征。
+
+有的时候我们能得到非常好的可解释特征（比如 CNN 图像检测的曲线检测神经元），有时却不想。*我们假设*，这实际上受到两种变量对抗：
+- **特权基（privileged basis）**：只有某些表示具有[特权基](/blog/ai-related/10-transformer-circuits/#privileged-basis)（存在于非线性中），它会鼓励特征与基方向对齐，也就是与神经元对应。
+- **叠加（superposition）**：线性表示可以利用我们称为叠加的策略，表示多于维度数量的特征。这可以看作神经网络在模拟更大的网络。它会推动特征偏离与单个神经元一一对应的状态。
+
+### 特征的定义
+本文对**特征**的定义是形而上的，即**足够大的模型中的神经元**。直觉是：即使模型任意大，仍然可能有**很大一部分特征处于叠加状态**。不过，**对于任何给定的特征，只要特征重要性曲线不是平坦的，它最终都应该获得一个专用神经元**。反过来说，如果所有的特征都是同样重要的，模型没有理由给每一个特征都分配一个专用神经元\
+不过定义是要灵活的，重新思考定义是相当有价值且必须的：
+- 将特征定义为任意函数
+- 将特征定义为可解释的属性
+
+### 将特征视为方向
+一个经典的例子是：
+$$
+V(\text{“king”})-V(\text{“man”})+V(\text{“woman”}) = V(\text{“queen”})
+$$
+神经元的激活程度，对应着表示中的一个基方向上的取值。如果特征对应激活空间中的方向，我们就称这种神经网络表示为**线性表示**。\
+在线性表示中，每个特征 $f_i$ 都有一个对应的表示方向 $W_i$。如果多个特征 $f _1,f_ 2,\ldots$ 同时出现，其激活值分别为 $x_{f_ 1},x_{f_ 2},\ldots$，那么它们的表示就是（用 $u$ 表示原始输入）：
+$$
+ h(u)= \underbrace{x_{f_1}(u)}_{\text{特征1的激活值}}W_{f_1} + \underbrace{x_{f_2}(u)}_{\text{特征2的激活值}}W_{f_2} +\cdots
+$$
+- $h(u)$：某一层的隐藏表示
+- $x_{f_i}(u)$：网络从输入中计算出的特征值，**几乎是输入的非线性函数**
+- $W_{f_i}$：该层中表示特征 $f_i$ 的固定方向
+
+如果非线性的部分能这么表示的话，下一层中的某个神经元就能够“选中它”，使它稳定地产生兴奋或抑制作用（乘以了一个向量以后，某个方向就退化了）。
+
+### 特权基与非特权基
+
+> 想象对词嵌入施加某个随机的可逆线性变换 $M$，再对后续权重施加相应的逆变换 $M^{-1}$。这样就能得到一个功能完全相同的模型，但它的坐标轴方向已经完全不同。这就是我们所说的**非特权基**。（不过也不是说非特权基完全不能用于解释性，比如可以用“男人”和“女人”的向量之差构造一个性别方向）\
+> 通常，架构中的某种操作会使基方向变得特殊，例如逐坐标应用激活函数。这会“**打破对称性**”，使这些方向具有特殊地位，并可能鼓励特征与坐标轴对齐。\
+> 我们将这样的基称为**特权基**，并将其基方向称为“神经元”。这些神经元经常对应可解释的特征。
+>
+> <a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/02.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/02.png" width="1051" height="226" alt="非特权基与特权基下的特征方向" loading="lazy" decoding="async" /></a>
+
+### 叠加假说
+即使存在特权基，神经元也经常是“多义的”：它们会对多个彼此无关的特征作出响应。上面说过，这是由于强行表示高于模型维度的状态而导致被别的权重影响
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/03.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/03.png" width="1051" height="226" alt="多义性与叠加的区别" loading="lazy" decoding="async" /></a>
+
+- **Johnson–Lindenstrauss 引理**告诉我们：高维空间存在数量达到 $e^n$ 的“近似正交”向量，也就是其余弦相似度小于某个很小的 $\varepsilon$
+- **压缩感知**告诉我们：一般而言，将一个向量投影到更低维的空间后，我们无法重建原始向量。但如果事先知道原始向量是稀疏的，情况就不同了。在这种情况下，往往可以恢复原始向量。
+
+**叠加假说**认为：特征被表示为神经元输出向量空间中的近似正交方向
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/04.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/04.png" width="1051" height="226" alt="向量正交与在更少维度中表示更多特征" loading="lazy" decoding="async" /></a>
+
+小型神经网络可能能够带着噪声，“模拟”一个更大且稀疏的模型
+
+因此，我们观察到的网络，是那个更大网络的低维投影。从单个神经元的角度看，这就表现为多义性。
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/05.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/05.png" width="1050" height="539" alt="理想的解耦网络与压缩后的网络" loading="lazy" decoding="async" /></a>
+
+## 展示叠加
+
+> 来自线性模型的直觉会告诉我们，这是不可能的：线性模型所能做到的最好结果，就是存储主成分。\
+> 但我们将看到，只需添加一点非线性，模型的行为就会发生根本变化！这将是我们对叠加现象的首次展示，也将直观说明：即使非常简单的神经网络，也可能十分复杂。
+
+### 实验设置
+神经网络能否将一个高维向量 $x\in\mathbb R^n$ 投影为一个低维向量 $h\in\mathbb R^m$ 然后再将其恢复？
+
+> 首先，我们描述高维向量 $x$：它对应理想化、解耦的大模型中的激活。\
+> 我们将其中的每个元素 $x_i$ 称为一个“特征”，因为我们设想，在那个假想的大模型中，**特征与神经元完全对齐**。\
+> 做出三个假设：
+> 1. 特征具有稀疏性
+> 2. 特征数量多于神经元数量
+> 3. 特征的重要性各不相同
+
+我们令输入向量 $x$ 的分量为：
+$$
+x_i= \begin{cases} 0, & \text{概率为 }S_i,\\ \text{从 }[0,1]\text{ 上均匀采样}, & \text{概率为 }1-S_i. \end{cases}
+$$
+*这里不一定是均匀分布，也可以选择指数分布。我们主要考虑特征的稀疏度相同的情况*
+
+线性模型：
+$$
+x'=W^\top Wx+b
+$$
+ReLU 输出模型：
+$$
+x'=\operatorname{ReLU}(W^\top Wx+b)
+$$
+为了恢复原始向量，我们使用同一个矩阵的转置 $W^\top$（注意这里不是逆）
+
+损失函数
+$$
+L=\sum_x\sum_i I_i(x_i-x_i')^2
+$$
+
+### 基本结果
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/06.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/06.png" width="1056" height="185" alt="特征权重矩阵的二维可视化示例" loading="lazy" decoding="async" /></a>
+
+这里，对于最重要的特征，$W^\top W$ 表现为单位矩阵；对于不太重要的特征，则表现为零。\
+我们也可以观察偏置 $b$。对于模型已经学会传递的特征，偏置为零；对于其他特征，偏置取其期望值
+
+对于任意一个特征，它是否被表示，可以通过其嵌入向量的范数判断：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/07.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/07.png" width="1058" height="336" alt="按重要性选取特征时的权重矩阵及其格拉姆矩阵" loading="lazy" decoding="async" /></a>
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/08.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/08.png" width="1830" height="774" alt="稀疏度变化时模型学到的特征方向和权重" loading="lazy" decoding="async" /></a>
+
+> 随着稀疏度增加，我们看到叠加开始出现。**模型通过让特征彼此不再正交，来表示更多特征。**\
+> 最初，模型会将特征组织成**反向配对**的形式：一个特征的表示向量，恰好是另一个特征表示向量的相反数。\
+> 但随着模型表示越来越多的特征，我们观察到，它会逐渐转向其他几何结构。我们将在后面的“叠加的几何结构”一节中进一步讨论。
+
+这里令 $I_i=0.9^i$，可以看到一个不错的现象：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/09.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/09.png" width="1830" height="623" alt="另一组稀疏度实验中的特征和干扰分布" loading="lazy" decoding="async" /></a>
+
+### 数学理解
+
+> 为什么只添加一个非线性操作，就会使结果与线性模型如此不同？\
+> 事实证明，我们能够得到一个相当令人满意的解释：模型受到两种竞争因素之间平衡的支配——**特征收益**与**干扰**
+
+先看线性模型：\
+《Exact solutions to the nonlinear dynamics of learning in deep linear neural networks》的核心结果表明：可以将神经网络权重的学习，理解为对一个简单闭式表达式的优化：
+$$
+L\sim \underbrace{ \sum_i I_i(1-\|W_i\|^2)^2 }_{\text{特征收益项}} + \underbrace{ \sum_{i\ne j}I_j(W_j\cdot W_i)^2 }_{\text{干扰项}}
+$$
+模型的这个特征方向越表示，特征收益项就越小（小好，因为这是损失），这里就有一个 Trade-off：
+- 模型通过表示更多特征，可以得到更低的损失，我们将其标记为“特征收益”。
+- 但如果模型表示的特征数量，超过了它能够正交容纳的数量，那么特征之间的“干扰”就会使损失变差。
+
+对于 ReLU 输出模型：
+$$
+L= \int_x \left\| I\left( x-\operatorname{ReLU}(W^\top Wx+b) \right) \right\|^2 \,dp(x)
+$$
+其中 $x$ 的分布满足：每个 $x_i$ 以概率 $S$ 等于零
+
+损失重写为：（因为 $x=0$ 的时候那一项消失了）
+$$
+L = (1-S)^nL_n +\cdots+ (1-S)S^{n-1}L_1 + S^nL_0
+$$
+$L_k$ 代表输入恰好有 $k$ 个非零分量时的损失
+
+分析：（当 $S\to 1$）\
+$L_0$ 是对正偏置的乘法\
+$L_1$：
+$$
+\begin{aligned} L_1 ={}& \sum_i\int_ 0^1 I_i \left( x_i- \operatorname{ReLU}(\|W_i\|^2 x_i+b_i) \right)^2 \,dx_i \\ &+ \sum_{i\ne j}\int_0^1 I_j \operatorname{ReLU} \left( (W_j\cdot W_i)x_i+b_j \right)^2 \,dx_i. \end{aligned}
+$$
+ReLU 的存在使得对于这种稀疏情况，把别的 $b_i$ 压的很负，ReLU 能把负值折叠为 0，这样这一项就被消掉了（此外，使用负偏置，可以使较小的正向干扰在效果上转变为负向干扰——而这是没有代价的）
+
+假设所有特征的重要性相同，并且固定数量的特征满足 $\|W_i\|=1$，其余特征满足 $\|W_i\||=0$，同时令 $b_i=0$。这时候，特征收益项就是常数，干扰项作为能量函数，变成了一个广义的 [Thomson 问题](#特征维度)（如何选择合适的 $W_i$ 使得这个能量函数最小）
+
+> **Thomson 问题**\
+> 在单位球面上放置 N 个相互排斥的同种电荷（经典电子），求使整个系统的静电势能达到最小（即最稳定）时的电荷几何排列构型
+
+$A$ 是非零特征值的位置集合，$|A|=k$
+$$
+\begin{aligned} \ell_A(x_A) ={}& \sum_{j\in A}I_j \left[ x_j-\operatorname{ReLU}\left( \|W_j\|^2x_j+ \sum_{\substack{i\in A\\i\ne j}} (W_j\cdot W_i)x_i+b_j \right) \right]^2 \\[2mm] &+ \sum_{j\notin A}I_j \operatorname{ReLU}\left( \sum_{i\in A}(W_j\cdot W_i)x_i+b_j \right)^2
+\end{aligned}
+$$
+注意看第一项也会受到干扰，也就是原文说的：
+
+> 而且那些本来就处于激活状态的特征，也可能受到干扰
+
+## 作为相变的叠加
+一个特征可能有三种结果：
+- 这个特征根本**没有被学到**
+- 这个特征被学到，并以**叠加**的方式表示
+- 模型为这个特征分配一个**专用维度**
+
+这三种结果之间的转变似乎十分突然。也许，这里存在某种**相变**（不连续的变化）
+
+考虑一个具有 **2 个特征、但隐藏层只有 1 个维度**的模型。我们仍然使用 ReLU 输出模型：
+$$
+x'=\operatorname{ReLU}(W^\top Wx-b)
+$$
+第一个特征的重要性为 $1.0$，在一条坐标轴上，我们将第二个“额外特征”的重要性从 $0.1$ 变化到 $10$；在另一条坐标轴上，我们改变所有特征的稀疏程度，参数范围从 $1.0$ 到 $0.01$
+
+| 权重配置       | 编码方式                                                |
+| ---------- | --------------------------------------------------- |
+| $W=[1,0]$  | 忽略方向 $[0,1]$，舍弃额外特征。                                |
+| $W=[0,1]$  | 忽略方向 $[1,0]$，舍弃第一个特征，为额外特征分配专用维度。                   |
+| $W=[1,-1]$ | 以叠加方式存储两个特征，但失去表示 $[1,1]$ 的能力，也就是无法正确表示两个特征同时出现的情况。 |
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/10.png" style="max-width:563px"><img src="/notes/ai-related/11-toy-models-of-superposition/10.png" width="759" height="1291" alt="权重配置随稀疏度与特征重要性变化的相图" loading="lazy" decoding="async" /></a>
+
+三维的情况，有一个额外维度。纵轴是
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/11.png" style="max-width:658px"><img src="/notes/ai-related/11-toy-models-of-superposition/11.png" width="917" height="1028" alt="不同模型中特征相变边界的对比" loading="lazy" decoding="async" /></a>
+
+解释一下这里的表示：
+$$
+W\perp[0,0,1]
+$$
+这意味着，权重会把**表示第三个特征（维度）的基**映射为 0
+$$
+W\perp[0,1,1]
+$$
+这意味着，权重会把**第二第三个特征方向规定为反向**
+
+## 叠加的几何结构
+
+> 本章将更详细地研究这一关系，并揭示一种出人意料的几何现象：**特征似乎会自行组织成五边形、四面体等几何结构！**
+>
+> 我们将首先研究**均匀叠加**：所有特征都具有相同性质——彼此独立、同等重要，而且具有相同的稀疏度。结果表明，均匀叠加与**均匀多胞体的几何结构**存在令人意外的联系！\
+> 随后，我们将研究**非均匀叠加**，其中各个特征的性质不再相同。我们会看到，至少在一定程度上，可以将它理解为均匀叠加的形变。
+
+### 均匀叠加
+令所有特征的重要性均等。我们研究 $n=400$ 个特征和一个 $m=30$ 个隐藏维度的模型
+
+使用 Frobenius 范数平方能表示一个特征是否被表示
+$$
+\|W\|_F^2=\sum_i\|W_i\|^2
+$$
+这大致表示了模型学会的特征数量
+
+每个特征平均占用的维度数
+$$
+D^*=\frac{m}{\|W\|_F^2}
+$$
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/12.png" style="max-width:700px"><img src="/notes/ai-related/11-toy-models-of-superposition/12.png" width="1395" height="788" alt="平均特征维度随输入密度变化形成的平台" loading="lazy" decoding="async" /></a>
+
+图在平均占用维度为 $\frac12$ 的地方暂缓下降了，这里的行为是：特征组成**反向配对**（可以看看开头处的图），每个特征的表示向量都恰好是另一个特征表示向量的相反数，从而**使每个隐藏维度能够容纳两个特征**。
+
+#### 特征维度
+我们定义第 $i$ 个特征的**特征维度**：
+$$
+D_i= \frac{\|W_i\|^2} {\displaystyle\sum_j \left(\widehat W_i\cdot W_j\right)^2},\quad \widehat W_i=\frac{W_i}{\|W_i\|}
+$$
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/13.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/13.png" width="1433" height="1046" alt="不同特征维度对应的几何结构和分布" loading="lazy" decoding="async" /></a>
+
+这张图有点凌乱，我们一个个解读：
+- 所有的小黑点：代表每个特征的特征维度 $D_i$
+- 顶上的 6 幅图和右边的几何结构：他们的颜色是对应的，比如第一张图的里每个蓝色点都对应一个**特征的表示向量**，两个节点有边说明这两个节点不正交
+- 顶上的后面三个图的灰色节点：一些更为复杂的几何结构，不具体写
+
+注意到：
+- 这里几个结构恰好是 Thomson 问题的解
+- 对于那些属于均匀多面体的 Thomson 问题解，例如四面体，图中会出现对应的水平线
+
+> **Tegum 积**\
+> 将两个多胞体嵌入彼此正交的子空间中，再组合起来，例如：
+>
+> <span class="note-pair"><a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/14.png" style="max-width:488px"><img src="/notes/ai-related/11-toy-models-of-superposition/14.png" width="949" height="481" alt="三角双锥的顶点与棱" loading="lazy" decoding="async" /></a><a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/15.png" style="max-width:488px"><img src="/notes/ai-related/11-toy-models-of-superposition/15.png" width="949" height="481" alt="构成三角双锥的三角形和垂直线段" loading="lazy" decoding="async" /></a></span>
+>
+> 在前面的特征几何图中，两个子图彼此不连通，当且仅当它们属于不同的 tegum 因子（也就是上面的 6 个小图里的几何体）
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/16.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/16.png" width="1058" height="280" alt="由低维多胞体组合得到的特征排列" loading="lazy" decoding="async" /></a>
+
+以第二个举例：正五边形的特征维度 $D_i=\frac25$，两极的特征维度 $D_j=\frac12$，他们的平均值 $D^*=\frac37$\
+实际观察到（黑点）是 5 个特征各占 $\frac25$ 和 2 个特征各占 $\frac12$，而不是 7 个特征各占 $\frac37$（灰线）\
+值得注意的是，八面体实际上是 3 组两极的 tegum 积，所以不会改变观察到的水平线\
+这就意味着，模型的权重更倾向于 **Thomson 解的 Tegum 因子的积**，而不是均分（在稠密的时候比较明显，稀疏的时候可以看到那些灰色的大团）
+
+### 多胞体与低秩矩阵
+*（这部分笔者没有太理解，需要补充）*\
+**多胞体与形如 $W^\top W$ 的对称半正定低秩矩阵之间，存在一种对应关系**
+
+假设有一个秩为 $m$ 的方阵：
+$$
+W^\top W\in\mathbb R^{n\times n},\quad\text{其中} W\in \mathbb R^{m\times n}
+$$
+$W$ 的各列就是 $m$ 维空间的 $n$ 个点
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/17.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/17.png" width="1051" height="525" alt="特征方向、对应的图和格拉姆矩阵" loading="lazy" decoding="async" /></a>
+
+我们希望除了必须舍弃的方向，其他方向应该尽可能完整保留：
+- 对于被舍弃方向 $u$，有 $W^\top Wu=0$ ;
+- 对于与 $u$ 正交的方向 $v$，希望 $W^\top Wv=v$，像单位矩阵一样
+
+### 非均匀叠加
+
+> 遗憾的是，目前我们还远没有建立起关于非均匀叠加几何结构的完整理论。因此，本节的目标只是突出一些观察到的、较为显著的现象：
+> - **特征的重要性或稀疏度不同**时，随着不平衡程度增加，多胞体会平滑形变，直到到达某个临界点，然后突然跳变为另一种多胞体。
+> - **相关特征倾向于彼此正交**，并且经常分布在不同的 tegum 因子中。因此，相关特征可能形成一个正交的局部基。如果无法正交，它们就倾向于相邻排列。在某些情况下，相关特征会合并为一个特征，这暗示“类似叠加的行为”与“类似 PCA 的行为”之间存在某种相互作用。
+> - **反相关特征在必须叠加时，倾向于处于同一个 tegum 因子中。** 它们偏好负向干扰，理想情况下会形成反向配对。
+
+#### 干扰单个特征
+实验是：将 $n=5$ 个特征表示在 $m=2$ 维空间。特征重要性 $I_i=1$，激活密度 $1-S=0.05$ 得到一个正五边形\
+不过，如果我们改变稀疏性，就会发现五边形出现拉伸：
+- 如果让某个特征变得更稠密（图中的黄色），其他特征就会远离他
+- 如果让某个特征变得更稀疏（图中的蓝色），他**占据的空间缩小**，其他特征就会靠近
+- 如果某个特征足够稀疏，就会出现**相变**：五边形会坍缩为两组两极，该稀疏特征落回原点。这次相变对应两种不同几何结构的损失曲线发生交叉（黄线 x 橙线）
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/18.png" style="max-width:700px"><img src="/notes/ai-related/11-toy-models-of-superposition/18.png" width="1454" height="1200" alt="单个特征重要性改变时不同多边形的变形" loading="lazy" decoding="async" /></a>
+
+负偏置用于过滤正向干扰，但它也会压低真实信号，模型通过增大 $\|W_i\|$ 以补偿该衰减（和之前说的 Thomson 问题的分布在单位球上略微有所出入）
+
+**为什么会有两条线？**\
+固定同一个 $p$，重复训练可能得到：
+- 五边形结构的参数 $W_{\text{五边形}},b_{\text{五边形}}$；
+- 反向配对结构的参数 $W_{\text{配对}},b_{\text{配对}}$
+
+然后将两套参数代入同一个损失函数，得到不同的值
+
+### 相关特征与反相关特征
+
+> 当特征之间存在相关性时，会出现一种更复杂的非均匀叠加
+
+相关性的量化：
+$$
+\rho_{ij} = \frac{\mathbb E[x_ix_j]-\mathbb E[x_i]\mathbb E[x_j]} {\sqrt{\operatorname{Var}(x_i)\operatorname{Var}(x_j)}}
+$$
+模型在理想情况下让相关特征互不干扰，但若做不到这一点，模型就倾向于让他们尽可能靠近——即**更偏好正向干扰**。如果空间更不足，模型就会将他们合并，转而表示他们的主成分。对于反相关特征，模型倾向于让它们相互干扰，尤其是产生负向干扰
+
+> 本节中，我们会使用“相关特征集合”与“反相关特征集合”这两个说法。
+> - 相关特征集合：可以将相关特征集合理解为一“束”共同出现的特征。具体的生成方法：以概率 $S$ 整个特征集合为 0，否则全部激活，然后再单独采样他们的特征值
+> - 反相关特征集合：具体的生成方法：以概率 $S$ 整个特征集合为 0，否则随机选择一个特征激活，然后从 $[0,1]$ 上采样该特征
+
+#### 相关特征与反相关特征的组织方式
+实验中的隐藏维度为 $m=2$
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/19.png" style="max-width:658px"><img src="/notes/ai-related/11-toy-models-of-superposition/19.png" width="1429" height="1079" alt="单个特征对相邻特征方向和干扰的影响" loading="lazy" decoding="async" /></a>
+
+第一行构造了这样的特征函数 $(x_1,x_2,x_3,x_4)$，其中 $(x_1,x_2)$ 同时出现，$(x_3,x_4)$ 同时出现\
+第二行则是两组反相关特征，表示他们就很简单，由于不会同时出现，所以只需要构造 $h=x_1-x_2$ 即可\
+第三行表示了**模型倾向于将相关特征相邻排列**。有时，相关特征集合会“坍缩”到一起。在这组实验中，这是一种优化失败；不过，后面将会看到，它也可以成为一种重要现象。
+
+#### 局部近似正交基
+
+> 虽然模型整体上处于叠加状态，但如果单独考察某个相关特征集合，其中的特征却近似正交，可以理解为几乎没有叠加。
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/20.png" style="max-width:658px"><img src="/notes/ai-related/11-toy-models-of-superposition/20.png" width="1057" height="542" alt="相关与反相关特征在权重矩阵中形成的分块" loading="lazy" decoding="async" /></a>
+
+在每一组相关特征内部，模型都会形成一个局部正交基，使每个特征得到正交表示。
+
+#### 相关特征的坍缩
+
+> **主成分分析（PCA）与叠加之间，似乎存在一种权衡关系**。
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/21.png" style="max-width:658px"><img src="/notes/ai-related/11-toy-models-of-superposition/21.png" width="1801" height="471" alt="从多边形到特征簇的几何排列" loading="lazy" decoding="async" /></a>
+
+叠加指的就是用近似正交的向量作为特征向量，PCA 就是直接把特征压到一起去，方向取 PCA 的一个主成分\
+越稀疏，分别保留越划算；越相关，合并越划算
+
+## 叠加与学习动力学
+叠加在训练过程中是如何演化的？
+
+### 离散的“能级”跃迁
+
+> 我们注意到的最显著现象，或许是：当玩具模型包含大量特征时，其学习动力学似乎主要由某种“能级跃迁”主导，即特征会在不同的**特征维度**之间跳变。
+
+实验中的模型选择最终收敛到两极的模型。第一幅图的每条彩色曲线，对应一个特征的特征维度
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/22.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/22.png" width="1057" height="984" alt="训练过程中各特征的表示强度变化" loading="lazy" decoding="async" /></a>
+
+> 某些特征的维度会在不同数值之间“跳变”，并相互交换位置。与此同时，损失曲线也会突然下降：第一次跃迁时，下降幅度很小；第二次跃迁时，下降幅度更大
+
+### 作为几何变换的学习过程
+隐藏空间有 $m=3$ 个维度，有 $n=6$ 个特征，分为两个相关组：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/23.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/23.png" width="1448" height="1089" alt="训练过程中几何结构的变化与损失下降" loading="lazy" decoding="async" /></a>
+
+> 最终形成的**三角反棱柱等价于一个八面体**\
+> 不同轨迹的差异出现在阶段 **C**：有时，模型在这一阶段一开始就直接趋向反棱柱结构，或者将特征组织成反向配对。推测这取决于阶段 **B** 结束时，模型最接近哪一种特征几何结构。
+
+## 与对抗鲁棒性的关系
+对于没有叠加的模型，第一个特征对应的端到端权重为：
+$$
+(W^\top W)_0=(1,0,0,0,\ldots)
+$$
+在存在叠加的模型中，它会变成类似这样的形式：
+$$
+(W^\top W)_0=(1,\epsilon,-\epsilon,\epsilon,\ldots)
+$$
+$\epsilon$ 就是叠加产生的干扰
+
+**对抗样本**：$x_{\text{adv}}=x+\delta$，其中 $\delta$ 是攻击扰动，在限制 $\delta$ 大小的条件下，尽可能让这个样本误导模型。例如，把一张猫的照片改部分像素，肉眼看起来是猫，但是模型却将其识别为狗
+
+本文要求：
+$$
+\|\delta\|_2 \leq 0.1\,\mathbb E[\|x\|_2]
+$$
+这里使用对每个特征的最优 $L^2$ 攻击：
+$$
+\delta=\lambda\, \frac{(W^\top W)_i} {\left\|(W^\top W)_i\right\|_2}
+$$
+每次攻击的效果取各次攻击的最大影响
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/24.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/24.png" width="1050" height="1188" alt="对抗扰动下损失随扰动幅度的变化" loading="lazy" decoding="async" /></a>
+
+对抗样本易受攻击程度，与每个维度中通过叠加存储的特征数量高度相关（上图是被攻击的程度下图是每个维度的特征数量，可以看出他们的图像非常像）
+
+## 特权基中的叠加
+由于对于任意正交矩阵 $O$：
+$$
+(OW)^\top(OW)=W^\top W
+$$
+也就是说，对于我们之前研究的模型 $\operatorname{ReLU}(W^\top Wx+b)$，我们可以对 $W$ 进行任何旋转而不改变结果——这就叫做**没有特权基**
+
+接下来讨论含有特权基的情况：
+$$
+h=\operatorname{ReLU}(Wx)\\ x'=\operatorname{ReLU}(W^\top h+b)
+$$
+注意，我们之前的模型中，都是解释(可视化) $W^\top W$ 而非 $W$，但是由于添加的激活函数，可以直接解释 $W$：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/25.png" style="max-width:700px"><img src="/notes/ai-related/11-toy-models-of-superposition/25.png" width="1276" height="411" alt="不同稀疏度下特权基中的神经元权重" loading="lazy" decoding="async" /></a>
+
+这也就意味着**特征正在以一种有结构的方式，与神经元对齐**，研究对象变为了权重本身
+
+### 从神经元的角度可视化叠加
+
+> 我们可以绘制**按神经元组织的堆叠条形图**：对于每个神经元，将其权重表示为一组堆叠起来的矩形。
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/26.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/26.png" width="1056" height="380" alt="以矩阵和堆叠条形图显示同一组权重" loading="lazy" decoding="async" /></a>
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/27.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/27.png" width="1301" height="1582" alt="稀疏度增加时各神经元所表示的特征" loading="lazy" decoding="async" /></a>
+
+> 通常，一个特征会对应一个**神经元集合**。单义神经元可以看成其中的特殊情况：特征只对应一个仅包含单个神经元的集合。
+
+### ReLU 玩具模型的缺陷
+
+> 模型并不能从隐藏层的 ReLU 中获益——除了限制信息的编码方式之外，它没有其他作用——只要有机会，模型就会绕过它。\
+> 例如，如果给隐藏层添加偏置，模型就会将所有偏置设为正值，使神经元进入正值区域，从而表现为线性函数。而如果移除偏置，但给模型足够多的特征，它就会通过对许多特征取平均，来模拟一个偏置。
+
+## 在叠加状态下进行计算
+
+> 到目前为止，我们已经展示：神经网络能够以叠加的方式存储稀疏特征，并将其恢复出来。但我们认为，叠加实际上比这更强大——**神经网络能够完全在叠加状态下进行计算，而不只是将叠加用作存储方式。**
+
+我们使用形而上模型的输入输出维度大小，但是使用原模型的隐藏维度大小，这样能验证叠加不仅是存储方式：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/28.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/28.png" width="1050" height="494" alt="理想的解耦计算与较窄隐藏层中的叠加计算" loading="lazy" decoding="async" /></a>
+
+我们让模型计算 $y=\text{abs}(x)=\text{ReLU}(x)+\text{ReLU}(-x)$
+
+### 实验设置
+依旧每个特征 $x_i$ 以 $S_i$ 的概率为 $0$，且当特征不为 $0$ 的时候，其值从 $[-1,1]$ 上均匀采样\
+模型和上一章类似，但是由于不需要进行“返回”，所以使用两个不相干的权重：
+$$
+h=\operatorname{ReLU}(W_1x)\\ y'=\operatorname{ReLU}(W_2h+b)
+$$
+
+### 基本结果
+三种可视化：
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/29.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/29.png" width="1276" height="350" alt="用权重矩阵、堆叠条形图和图结构表示神经元" loading="lazy" decoding="async" /></a>
+
+$n=3$ 和特征，隐藏维度为 $m=6$\
+显然，不使用叠加的情况下，需要两个隐藏层神经元才能计算绝对值（两个 ReLU 项）
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/30.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/30.png" width="1057" height="313" alt="将输入和输出权重对应到图的边" loading="lazy" decoding="async" /></a>
+
+横向有 6 列，对应 6 个隐藏神经元。颜色表示特征，对应三个特征（这个图左下角有误，应该是“input -> neuron weights”）\
+上面一层 $W_1$ 用于让 $x_i$ 变成 $\pm x_i$，然后第二层 $W_2$ 执行相加（ReLU 处理过后）
+
+### 叠加与稀疏性
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/31.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/31.png" width="1057" height="1367" alt="不同稀疏度下计算任务的输入权重和输出权重" loading="lazy" decoding="async" /></a>
+
+> **在适当条件下，激活函数会创造一个特权基，并使特征与基方向对齐。**（基方向指的是只激活一个特征的方向）\
+> 在稠密情况下，每个神经元最终只表示一个特征，我们可以直接从神经元激活中读出特征值。\
+> **表示最重要特征的神经元——位于图的左侧——倾向于保持单义**
+
+### 不对称叠加模式
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/32.png" style="max-width:730px"><img src="/notes/ai-related/11-toy-models-of-superposition/32.png" width="1217" height="556" alt="多个神经元输入和输出权重的分工" loading="lazy" decoding="async" /></a>
+
+左边的图是完整的激活图，看似很复杂，但是我们可以把他分为两个部分：
+- 常规绝对值计算：按照预期方式计算绝对值
+- 带抑制的不对称叠加
+
+这里每一组都是两个神经元的组合：
+- 一个神经元负责不对称叠加：\
+  普通的叠加可能是 $W_{\text{in}}=[1,-1],W_{\text{out}}=[1,1]$\
+  而不对称叠加可能是：$W_{\text{in}}=[2,-1/2],W_{\text{out}}=[1/2,2]$。这会使一个特征强烈干扰另一个特征，同时避免另一个特征反过来产生同样强烈的干扰
+- 另一个神经元负责抑制这种干扰的后果：\
+  本来是很强的正向干扰，但是由于输出端 ReLU 的存在，这个神经元可以减小损失的增加
+
+**Example**：
+$$
+x= \begin{pmatrix} x_1\\x_2 \end{pmatrix}, \qquad W_1= \begin{pmatrix} 2&-\frac12 \end{pmatrix}, \qquad W_2= \begin{pmatrix} \frac12\\2 \end{pmatrix}
+$$
+隐藏神经元为：
+$$
+h=\operatorname{ReLU}(2x_1-\frac12x_2)
+$$
+对每个输出的贡献：
+$$
+\begin{pmatrix} c_1\\c_2 \end{pmatrix} =W_2h = \begin{pmatrix} \frac12h\\2h \end{pmatrix}
+$$
+
+可以看出 $x_i$ 对 $c_j$ 的贡献（干扰）的强度是不同的，$x_1$ 对 $c_2$ 的干扰更大
+
+input 里
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/33.png" style="max-width:447px"><img src="/notes/ai-related/11-toy-models-of-superposition/33.png" width="743" height="422" alt="两组不对称叠加与抑制神经元的权重" loading="lazy" decoding="async" /></a>
+
+<a class="note-figure" href="/notes/ai-related/11-toy-models-of-superposition/34.png" style="max-width:575px"><img src="/notes/ai-related/11-toy-models-of-superposition/34.png" width="1171" height="322" alt="不对称叠加中正负权重对信号和干扰的作用" loading="lazy" decoding="async" /></a>

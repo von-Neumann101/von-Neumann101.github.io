@@ -8,19 +8,18 @@ const posts = await getCollection('blog', ({ data }) => !data.draft);
 const groups = groupPosts(posts);
 const bilingual = new Set(posts.map(p => p.data.lang)).size > 1;
 
-const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags))).sort();
-
 const formatDate = (d: Date) =>
   `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 ---
 
 <Layout
   title="Blog"
-  description="Course notes on language modeling, GPU programming, flow matching, and diffusion models."
+  description="Research and course notes on AI, interpretability, multimodal models, language modeling, and diffusion."
 >
   <section class="page-head">
     <div class="shell head-top">
       <h1 class="page-title">Blog</h1>
+      <span class="post-count tabular" data-filter-count>{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
       <a href="/rss.xml" class="rss-link">
         <Icon name="rss" size={14} /> RSS
       </a>
@@ -31,22 +30,13 @@ const formatDate = (d: Date) =>
     <div class="shell">
       {posts.length > 0 ? (
         <>
-          <div class="filter-bar">
-            {bilingual && <div class="filter-group" role="group" aria-label="Filter by language">
-              <button type="button" class="filter-pill" aria-pressed="true" data-lang-filter="all">All</button>
-              <button type="button" class="filter-pill" aria-pressed="false" data-lang-filter="en">English</button>
-              <button type="button" class="filter-pill" aria-pressed="false" data-lang-filter="zh">中文</button>
-            </div>}
-
-            <div class="filter-tags" role="group" aria-label="Filter by tag">
-              <button type="button" class="filter-pill" aria-pressed="true" data-tag-filter="all">All topics</button>
-              {allTags.map((tag) => (
-                <button type="button" class="filter-pill" aria-pressed="false" data-tag-filter={tag}>{tag}</button>
-              ))}
+          {bilingual && (
+            <div class="filter-group" role="group" aria-label="Filter by language">
+              <button type="button" aria-pressed="true" data-lang-filter="all">All</button>
+              <button type="button" aria-pressed="false" data-lang-filter="en">English</button>
+              <button type="button" aria-pressed="false" data-lang-filter="zh">中文</button>
             </div>
-
-            <span class="filter-count tabular" data-filter-count>{posts.length} posts</span>
-          </div>
+          )}
 
           {groups.map(({ series, entries }) => (
             <section class="post-group" data-post-group>
@@ -62,8 +52,6 @@ const formatDate = (d: Date) =>
                       data-astro-prefetch
                       class="post-row"
                       lang={post.data.lang}
-                      data-lang={post.data.lang}
-                      data-tags={post.data.tags.join('|')}
                     >
                       <div class="post-meta">
                         <time class="mono" datetime={post.data.pubDate.toISOString()}>
@@ -85,10 +73,6 @@ const formatDate = (d: Date) =>
               </div>
             </section>
           ))}
-
-          <p class="empty-state" data-empty-state hidden>
-            No posts match the current filter.
-          </p>
         </>
       ) : (
         <p class="empty-state">No posts yet.</p>
@@ -106,8 +90,7 @@ const formatDate = (d: Date) =>
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
+    gap: .5rem 1.25rem;
   }
 
   .rss-link {
@@ -122,24 +105,17 @@ const formatDate = (d: Date) =>
   .rss-link:hover { color: var(--accent-bright); }
 
   .section-band {
-    padding-top: 1.4rem;
+    padding-top: clamp(2.25rem, 5vw, 3.75rem);
   }
 
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem 1.25rem;
-    margin-bottom: 2.5rem;
-  }
-
-  .filter-group, .filter-tags {
+  .filter-group {
+    margin-bottom: 2rem;
     display: flex;
     flex-wrap: wrap;
     gap: .2rem clamp(1rem, 2vw, 1.65rem);
   }
 
-  .filter-pill {
+  .filter-group button {
     font-size: .89rem;
     color: var(--ink-secondary);
     cursor: pointer;
@@ -147,16 +123,16 @@ const formatDate = (d: Date) =>
     transition: color .14s ease;
   }
 
-  .filter-pill:hover { color: var(--accent-bright); }
+  .filter-group button:hover { color: var(--accent-bright); }
 
-  .filter-pill[aria-pressed="true"] {
+  .filter-group button[aria-pressed="true"] {
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: .48em;
     text-decoration-color: var(--accent-bright);
   }
 
-  .filter-count {
+  .post-count {
     margin-left: auto;
     font-size: 0.8rem;
     color: var(--ink-muted);
@@ -242,7 +218,6 @@ const formatDate = (d: Date) =>
   }
 
   @media (max-width: 760px) {
-    .filter-bar { row-gap: .5rem; margin-bottom: 1.85rem; }
     .post-row {
       grid-template-columns: 1fr;
       gap: 0.35rem;
@@ -251,51 +226,25 @@ const formatDate = (d: Date) =>
       flex-direction: row;
       gap: 0.65rem;
     }
-    .filter-count {
-      margin-left: 0;
-    }
   }
 </style>
 
 <script>
-  const langButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-lang-filter]'));
-  const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'));
-  const groups = document.querySelectorAll<HTMLElement>('[data-post-group]');
-  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-post-list] .post-row'));
-  const countEl = document.querySelector<HTMLElement>('[data-filter-count]');
-  const emptyEl = document.querySelector<HTMLElement>('[data-empty-state]');
-
-  let activeLang = 'all';
-  let activeTag = 'all';
-
-  const applyFilters = () => {
-    let visible = 0;
-    rows.forEach((row) => {
-      const langOk = activeLang === 'all' || row.dataset.lang === activeLang;
-      const tags = (row.dataset.tags ?? '').split('|');
-      const tagOk = activeTag === 'all' || tags.includes(activeTag);
-      const show = langOk && tagOk;
-      row.hidden = !show;
-      if (show) visible++;
-    });
-    groups.forEach(group => { group.hidden = !group.querySelector('.post-row:not([hidden])'); });
-    if (countEl) countEl.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
-    if (emptyEl) emptyEl.hidden = visible > 0;
-  };
-
-  langButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeLang = btn.dataset.langFilter ?? 'all';
-      langButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      applyFilters();
-    });
-  });
-
-  tagButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeTag = btn.dataset.tagFilter ?? 'all';
-      tagButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      applyFilters();
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-lang-filter]');
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      const lang = button.dataset.langFilter;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      let visible = 0;
+      document.querySelectorAll<HTMLElement>('[data-post-list] .post-row').forEach(row => {
+        row.hidden = lang !== 'all' && row.lang !== lang;
+        if (!row.hidden) visible++;
+      });
+      document.querySelectorAll<HTMLElement>('[data-post-group]').forEach(group => {
+        group.hidden = !group.querySelector('.post-row:not([hidden])');
+      });
+      const count = document.querySelector<HTMLElement>('[data-filter-count]');
+      if (count) count.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
     });
   });
 </script>
