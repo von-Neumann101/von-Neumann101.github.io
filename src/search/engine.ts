@@ -1,24 +1,24 @@
 import { fold, groupsFor } from './terms';
 import type { Answer, Match, SearchNote } from './types';
 
-// A two-code-unit key fits in one integer. Posting lists are sorted and
-// duplicate-free because documents are visited in order.
-const pair = (s: string, i: number) => s.charCodeAt(i) * 65536 + s.charCodeAt(i + 1);
+// Each bit represents one article. A bucket can contain several UTF-16
+// pairs; collisions only add candidates, which are checked against the text.
+// One 64 KiB table per 32 articles, with no per-pair arrays or map entries.
+const buckets = 1 << 14;
+const pair = (s: string, i: number) =>
+  (s.charCodeAt(i) * 257 ^ s.charCodeAt(i + 1)) & (buckets - 1);
 
 export function createSearch(notes: SearchNote[]) {
-  const grams = new Map<number, number[]>();
+  const grams = new Uint32Array(Math.ceil(notes.length / 32) * buckets);
   const vocabulary = new Map<string, string>();
   const docs = notes.map((note, doc) => {
     const title = fold(note.title);
     const meta = fold([note.series, ...note.tags].join('\n'));
     const rows = [fold(note.description), ...note.blocks.map(([, text]) => fold(text))];
+    const offset = (doc >>> 5) * buckets;
+    const bit = 1 << (doc & 31);
     for (const text of [title, meta, ...rows]) {
-      for (let i = 0; i < text.length - 1; i++) {
-        const key = pair(text, i);
-        const list = grams.get(key);
-        if (!list) grams.set(key, [doc]);
-        else if (list.at(-1) !== doc) list.push(doc);
-      }
+      for (let i = 0; i < text.length - 1; i++) grams[offset + pair(text, i)] |= bit;
     }
     for (const s of [note.title, ...note.blocks.map(b => b[1])]) {
       for (const word of s.match(/[a-zA-Z][a-zA-Z0-9]{3,28}/g) ?? []) {
@@ -27,17 +27,29 @@ export function createSearch(notes: SearchNote[]) {
     }
     return { title, meta, rows, all: [title, meta, ...rows].join('\n') };
   });
-  const allDocs = docs.map((_, i) => i);
 
-  function candidates(words: string[]) {
-    // Read only the shortest posting list. Exact substring verification
-    // below also covers one-character searches and unsegmented Chinese.
-    let ids = allDocs;
-    for (const word of words) {
-      for (let i = 0; i < word.length - 1; i++) {
-        const list = grams.get(pair(word, i));
-        if (!list) return [];
-        if (list.length < ids.length) ids = list;
+  function candidates(groups: string[][]) {
+    const ids: number[] = [];
+    for (let base = 0; base < docs.length; base += 32) {
+      const offset = (base >>> 5) * buckets;
+      let mask = -1 >>> Math.max(0, base + 32 - docs.length);
+      // Intersect the query terms, union the translations of each term.
+      // Single-character terms pass straight through to exact matching.
+      for (const group of groups) {
+        let any = 0;
+        for (const word of group) {
+          let wordMask = mask;
+          for (let i = 0; i < word.length - 1 && wordMask; i++) {
+            wordMask &= grams[offset + pair(word, i)];
+          }
+          any |= wordMask;
+        }
+        mask = any;
+        if (!mask) break;
+      }
+      while (mask) {
+        ids.push(base + 31 - Math.clz32(mask & -mask));
+        mask &= mask - 1;
       }
     }
     return ids;
@@ -48,9 +60,7 @@ export function createSearch(notes: SearchNote[]) {
     const groups = groupsFor(query, quoted);
     if (!groups.length) return { matches: [] };
     const phrase = groups.map(g => g[0]).join('');
-    const exact = groups.filter(g => g.length === 1).map(g => g[0]);
-    const relevant = exact.length ? candidates(exact)
-      : new Set(groups[0].flatMap(word => candidates([word])));
+    const relevant = candidates(groups);
     const ranked: (Match & { score: number })[] = [];
     for (const doc of relevant) {
       const note = notes[doc];

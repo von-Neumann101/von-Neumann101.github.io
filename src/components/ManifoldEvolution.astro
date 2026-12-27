@@ -47,44 +47,46 @@ function trace(stage: number, reversed: boolean) {
 
 <figure class="manifold-frame" aria-label="An illustrative three-layer Transformer. The solid curve shows the selected block order and the dashed curve shows the opposite order." data-manifold-stage>
   <div class="mf-viewport" style={`--stage-h: ${height}px`}>
-    <div class="mf-top" hidden>
-      <span class="mf-formula" set:html={formula} />
-      <div class="mf-actions">
-        <button
-          type="button"
-          data-swap-btn
-          aria-pressed="false"
-          aria-label="Reverse input order"
-          title="Swap the final two blocks of the prompt"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7h18l-4-4M21 17H3l4 4" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="mf-readout" hidden>
-      {captions.map((caption, i) => (
-        <div class="mf-metric" data-metric={i} hidden={i !== labels.length - 1} title={descriptions[i]}>
-          <div class="mf-key">
-            <span class="mf-caption">{caption}</span>
-            <span class="mf-value mf-plus" set:html={formulaAt(i, false)} />
-            <span class="mf-value mf-minus" set:html={formulaAt(i, true)} />
-          </div>
-          <svg class="mf-plot" viewBox="0 0 136 64" fill="none" role="img" aria-label={descriptions[i]}>
-            <path d={i === 4 ? 'M1 60H135 M68 3V62' : 'M1 32H135'} stroke="currentColor" opacity="0.32" />
-            <path class="mf-trace mf-forward" d={trace(i, false)} />
-            <path class="mf-trace mf-reverse" d={trace(i, true)} />
-          </svg>
+    <template data-math-overlay>
+      <div class="mf-top" hidden>
+        <span class="mf-formula" set:html={formula} />
+        <div class="mf-actions">
+          <button
+            type="button"
+            data-swap-btn
+            aria-pressed="false"
+            aria-label="Reverse input order"
+            title="Swap the final two blocks of the prompt"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7h18l-4-4M21 17H3l4 4" />
+            </svg>
+          </button>
         </div>
-      ))}
-      <div class="mf-legend" aria-hidden="true">
-        <span class="mf-forward">C₊ C₋</span>
-        <span class="mf-reverse">C₋ C₊</span>
       </div>
-    </div>
+
+      <div class="mf-readout" hidden>
+        {captions.map((caption, i) => (
+          <div class="mf-metric" data-metric={i} hidden={i !== labels.length - 1} title={descriptions[i]}>
+            <div class="mf-key">
+              <span class="mf-caption">{caption}</span>
+              <span class="mf-value mf-plus" set:html={formulaAt(i, false)} />
+              <span class="mf-value mf-minus" set:html={formulaAt(i, true)} />
+            </div>
+            <svg class="mf-plot" viewBox="0 0 136 64" fill="none" role="img" aria-label={descriptions[i]}>
+              <path d={i === 4 ? 'M1 60H135 M68 3V62' : 'M1 32H135'} stroke="currentColor" opacity="0.32" />
+              <path class="mf-trace mf-forward" d={trace(i, false)} />
+              <path class="mf-trace mf-reverse" d={trace(i, true)} />
+            </svg>
+          </div>
+        ))}
+        <div class="mf-legend" aria-hidden="true">
+          <span class="mf-forward">C₊ C₋</span>
+          <span class="mf-reverse">C₋ C₊</span>
+        </div>
+      </div>
+    </template>
 
     <div class="mf-space">
       <div class="mf-object">
@@ -117,6 +119,7 @@ function trace(stage: number, reversed: boolean) {
             {label}
           </button>
         ))}
+        <span class="mf-cursor" aria-hidden="true"></span>
       </div>
       <button type="button" data-details-btn aria-expanded="false" aria-label="Mathematical details" title="Show mathematical details">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
@@ -232,12 +235,11 @@ function trace(stage: number, reversed: boolean) {
 
   .mf-rail .mf-step[aria-current] { color: var(--ink); }
 
-  .mf-rail::after {
-    content: '';
+  .mf-cursor {
     position: absolute;
     bottom: 2px;
     left: 10%;
-    transform: translateX(calc(20cqi * var(--cursor, var(--stage)) - 50%));
+    transform: translateX(calc(20cqi * var(--stage) - 50%));
     width: 1.05rem;
     height: 1.5px;
     border-radius: 2px;
@@ -405,12 +407,16 @@ function trace(stage: number, reversed: boolean) {
   function initManifold(root: HTMLElement) {
     const canvas = root.querySelector<HTMLCanvasElement>('[data-manifold-canvas]')!;
     const play = root.querySelector<HTMLButtonElement>('[data-auto-btn]')!;
-    const swap = root.querySelector<HTMLButtonElement>('[data-swap-btn]')!;
+    // Keep the pre-rendered math inert until the first request. Inserting
+    // the existing fragment is synchronous, even without a connection.
+    const overlay = root.querySelector<HTMLTemplateElement>('[data-math-overlay]')!;
+    const swap = overlay.content.querySelector<HTMLButtonElement>('[data-swap-btn]')!;
     const details = root.querySelector<HTMLButtonElement>('[data-details-btn]')!;
-    const readout = root.querySelector<HTMLElement>('.mf-readout')!;
-    const formulaBar = root.querySelector<HTMLElement>('.mf-top')!;
-    const rail = root.querySelector<HTMLElement>('.mf-rail')!;
-    const metrics = root.querySelectorAll<HTMLElement>('[data-metric]');
+    const readout = overlay.content.querySelector<HTMLElement>('.mf-readout')!;
+    const formulaBar = overlay.content.querySelector<HTMLElement>('.mf-top')!;
+    const metrics = overlay.content.querySelectorAll<HTMLElement>('[data-metric]');
+    const cursor = root.querySelector<HTMLElement>('.mf-cursor')!;
+    const object = root.querySelector<HTMLElement>('.mf-object')!;
     const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     // Leave the full-size still in place until the canvas is visible and ready.
@@ -453,13 +459,14 @@ function trace(stage: number, reversed: boolean) {
     }
 
     function highlight(position: number) {
-      rail.style.setProperty('--cursor', String(position));
+      // Move one leaf instead of invalidating inherited styles on every step.
+      cursor.style.transform = `translateX(calc(20cqi * ${position} - 50%))`;
       const next = Math.round(position);
       if (current === next) return;
       metrics[current].hidden = true;
       steps[current].removeAttribute('aria-current');
       current = next;
-      root.style.setProperty('--stage', String(current));
+      object.style.setProperty('--stage', String(current));
       metrics[current].hidden = false;
       steps[current].setAttribute('aria-current', 'step');
     }
@@ -559,6 +566,7 @@ function trace(stage: number, reversed: boolean) {
 
     play.addEventListener('click', () => setPlaying(!playing));
     details.addEventListener('click', () => {
+      if (overlay.isConnected) overlay.replaceWith(overlay.content);
       const open = root.toggleAttribute('data-details');
       details.setAttribute('aria-expanded', String(open));
       details.title = open ? 'Hide mathematical details' : 'Show mathematical details';

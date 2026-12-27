@@ -34,11 +34,12 @@ async function inspect(file, html) {
       const { items } = JSON.parse(node.childNodes[0].value);
       for (const item of items) if (item.href) info.links.push(item.href);
     }
-    for (const child of node.childNodes ?? []) visit(child);
+    // Template content includes the homepage's mathematical readout.
+    for (const child of node.content?.childNodes ?? node.childNodes ?? []) visit(child);
   }
   visit(parse(html, { sourceCodeLocationInfo: true }));
   if (!info.public) return;
-  info.html = page.apply();
+  info.html = await page.apply();
   if (info.html !== html) await writeFile(join(output, file), info.html);
   const path = file.replace(/index\.html$/, '');
   if (info.canonicals.length !== 1) throw new Error(`Expected one canonical URL in ${file}`);

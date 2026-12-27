@@ -286,11 +286,13 @@ const payload = JSON.stringify({
       }
     };
 
-    const renderList = (pending = false) => {
-      const fragment = document.createDocumentFragment();
-      buttons.length = 0;
-      input.removeAttribute('aria-activedescendant');
+    const renderList = (pending = false, keep = 0) => {
       if (countEl) countEl.textContent = pending ? 'Searching…' : `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+      if (keep && keep === filtered.length) return;
+      if (!keep) {
+        buttons.length = 0;
+        input.removeAttribute('aria-activedescendant');
+      }
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'cmd-empty';
@@ -299,8 +301,10 @@ const payload = JSON.stringify({
         return;
       }
 
-      let lastGroup = '';
-      filtered.forEach((item, idx) => {
+      const fragment = document.createDocumentFragment();
+      let lastGroup = keep ? filtered[keep - 1].group : '';
+      for (let idx = keep; idx < filtered.length; idx++) {
+        const item = filtered[idx];
         if (item.group !== lastGroup) {
           lastGroup = item.group;
           const g = document.createElement('div');
@@ -329,10 +333,13 @@ const payload = JSON.stringify({
         btn.addEventListener('mouseenter', () => select(idx));
         btn.addEventListener('click', () => runItem(item));
         fragment.appendChild(btn);
-      });
-      list.replaceChildren(fragment);
-      input.setAttribute('aria-activedescendant', buttons[activeIndex].id);
-      list.scrollTop = 0;
+      }
+      if (keep) list.appendChild(fragment);
+      else {
+        list.replaceChildren(fragment);
+        input.setAttribute('aria-activedescendant', buttons[activeIndex].id);
+        list.scrollTop = 0;
+      }
     };
 
     const select = (index: number, keyboard = false) => {
@@ -373,13 +380,13 @@ const payload = JSON.stringify({
         if (current !== revision) return;
         const seen = new Set(local.map(item => item.href));
         const additions = extra.filter(item => !seen.has(item.href));
-        const scroll = list.scrollTop;
+        // Keep the instant matches, focus and scroll position in place.
+        // Only the extra full-text rows need new DOM nodes and listeners.
         filtered = [...local, ...additions];
-        renderList();
-        list.scrollTop = scroll;
+        renderList(false, local.length);
       } catch {
         if (current !== revision) return;
-        renderList();
+        renderList(false, local.length);
         if (countEl) countEl.textContent = 'Full text unavailable';
       }
     };

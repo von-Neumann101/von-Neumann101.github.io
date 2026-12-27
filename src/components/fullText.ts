@@ -12,6 +12,7 @@ interface Pagefind {
 }
 
 const moduleUrl = '/pagefind/pagefind.js';
+let segmenter: Intl.Segmenter | undefined;
 
 export async function fullText(query: string, current: () => boolean) {
   // Overlap the typing pause with the module, Wasm and index downloads.
@@ -25,7 +26,7 @@ export async function fullText(query: string, current: () => boolean) {
   // also use word boundaries when entered from an English page.
   let term = query;
   if (/\p{Script=Han}/u.test(query) && typeof Intl.Segmenter === 'function') {
-    const words = new Intl.Segmenter('zh', { granularity: 'word' });
+    const words = segmenter ??= new Intl.Segmenter('zh', { granularity: 'word' });
     term = query.replace(/\p{Script=Han}+/gu, part =>
       Array.from(words.segment(part), word => word.segment).join(' '));
   }
@@ -35,12 +36,13 @@ export async function fullText(query: string, current: () => boolean) {
   const { results } = await engine.search(expression);
   if (!current()) return [];
   const matches = await Promise.all(results.slice(0, 8).map(hit => hit.data()));
+  if (!current() || !matches.length) return [];
+  const decoder = document.createElement('textarea');
   return matches.flatMap(hit => {
     const url = new URL(hit.url, location.origin);
     if (url.origin !== location.origin || !hit.meta.title) return [];
     // Pagefind's plain excerpts are entity-encoded. Decode in an inert
     // textarea, then render title and excerpt as text nodes in the palette.
-    const decoder = document.createElement('textarea');
     decoder.innerHTML = hit.plain_excerpt;
     return [{
       group: 'Full text',
