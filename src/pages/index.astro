@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import ManifoldEvolution from '../components/ManifoldEvolution.astro';
 import { getCollection } from 'astro:content';
-import { profile, researchFocus } from '../data/profile';
+import { profile } from '../data/profile';
 import { publicPapers } from '../data/papers';
 import { projects } from '../data/projects';
 import { groupPosts } from '../data/blog';
@@ -26,14 +26,10 @@ const writing = groupPosts(posts).flatMap(({ series, entries }) =>
 ---
 
 <Layout description={profile.tagline}>
-  <section class="shell introduction" aria-labelledby="name">
+  <section id="research" class="shell introduction" aria-labelledby="name">
     <div class="identity">
       <h1 id="name">{profile.name}</h1>
       <p class="affiliation">{profile.university}</p>
-
-      <div id="research">
-        {researchFocus.map(item => <p>{item.summary}</p>)}
-      </div>
 
       <div class="contact">
         <button
@@ -150,16 +146,6 @@ const writing = groupPosts(posts).flatMap(({ series, entries }) =>
     margin-top: 0.55rem;
   }
 
-  #research {
-    margin-top: 1.7rem;
-    max-width: 27em;
-    font-size: clamp(1rem, 3.55cqi, 1.12rem);
-    color: var(--ink);
-    line-height: 1.63;
-    letter-spacing: -0.016em;
-    text-wrap: pretty;
-  }
-
   .contact {
     display: flex;
     gap: 0.25rem clamp(1.15rem, 5.4cqi, 1.8rem);
@@ -242,7 +228,6 @@ const writing = groupPosts(posts).flatMap(({ series, entries }) =>
 
     .identity { width: min(100%, 31rem); padding: 0; text-align: center; }
     .hero-visual { width: min(100%, 27rem); }
-    #research { margin: 1.15rem auto 0; text-wrap: balance; }
     .contact { justify-content: center; margin-top: .85rem; }
     .directory { grid-template-columns: 1fr; gap: 1.35rem; padding-block: 2rem 2.5rem; }
     .heading { display: flex; justify-content: space-between; align-items: baseline; }

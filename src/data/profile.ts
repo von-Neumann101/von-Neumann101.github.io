@@ -1,10 +1,3 @@
-export interface ResearchFocus {
-  index: string;
-  title: string;
-  summary: string;
-  tags: string[];
-}
-
 export interface Profile {
   name: string;
   handle: string;
@@ -42,13 +35,3 @@ export const profile: Profile = {
   tagline: 'Mechanistic Interpretability.',
   bio: 'Enquan Zhang · Beijing University of Posts and Telecommunications.',
 };
-
-export const researchFocus: ResearchFocus[] = [
-  {
-    index: '01',
-    title: 'Mechanistic Interpretability',
-    summary:
-      'I study mechanistic interpretability, focusing on how Transformers turn input geometry into predictions.',
-    tags: ['Mechanistic Interpretability'],
-  },
-];
