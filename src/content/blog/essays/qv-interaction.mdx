@@ -8,6 +8,16 @@ featured: true
 tags: ["注意力", "HyperNet"]
 ---
 
+import AudioFold from '../../../components/AudioFold.astro';
+
 10.31 进行了一次不算太失败的失败尝试，我想让 QV 形成交互（Transformer 里两者是独立的），这样可以让 V 呈递 Q 需要的信息。一开始我先设计了一些算子，希望能让 Q 的信息流入 V，但是效果都不好。后来尝试 HyperNet，使用 V 配置对 Q 的网络，这样能让 Q 的信息和 V 的对齐，结果还是很差。\
 后面看到了一篇论文 HYLA，他们也是配置超网络的，但是效果比我们的好很多很多。我们发现他们不是在一个注意力头里面进行这样的操作的，而是在**所有头上的 QK 分数**，作为一个共同的“操作代码” $c_{ij}$，同时配置输入和输出变换。\
 得到的教训是单个头的信息视野有限，需要先汇总已具备一个更好的视野，这个时候就能获得更好的信息，类似于先滤波再采样还是先采样再滤波
+
+<AudioFold
+  title="Goldberg Variations: Aria da capo"
+  titleLang="en"
+  credit="J. S. Bach · Murray Perahia"
+  src="/audio/goldberg-variations-aria-da-capo.flac"
+  duration={140.085990}
+/>

@@ -1,12 +1,13 @@
 ---
 interface Props {
   title: string;
+  titleLang?: string;
   credit: string;
   src: string;
   duration: number;
 }
 
-const { title, credit, src, duration } = Astro.props;
+const { title, titleLang = 'fr', credit, src, duration } = Astro.props;
 const seconds = Math.round(duration);
 const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 ---
@@ -17,7 +18,7 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
       <path d="M2 1 11 6 2 11Z" />
     </svg>
     <span class="caption">
-      <span class="track" lang="fr">{title}</span>
+      <span class="track" lang={titleLang}>{title}</span>
       <span class="credit" lang="en">{credit}</span>
     </span>
   </summary>
