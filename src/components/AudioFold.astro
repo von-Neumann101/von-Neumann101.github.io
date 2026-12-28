@@ -1,0 +1,243 @@
+---
+interface Props {
+  title: string;
+  credit: string;
+  src: string;
+  duration: number;
+}
+
+const { title, credit, src, duration } = Astro.props;
+const seconds = Math.round(duration);
+const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+---
+
+<details class="recording" data-recording data-pagefind-ignore>
+  <summary aria-label={`音乐播放器，${title}，${credit}`} title={title}>
+    <svg class="triangle" viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true">
+      <path d="M2 1 11 6 2 11Z" />
+    </svg>
+    <span class="caption">
+      <span class="track" lang="fr">{title}</span>
+      <span class="credit" lang="en">{credit}</span>
+    </span>
+  </summary>
+
+  <div class="player">
+    <audio preload="none" data-src={src}></audio>
+    <div class="transport" hidden>
+      <button type="button" aria-label="播放">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path class="play" d="M4.5 2.8 13 8l-8.5 5.2Z" />
+          <path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z" />
+        </svg>
+      </button>
+      <input type="range" aria-label="播放进度" min="0" max={duration} step="any" value="0"
+        aria-valuetext={`0:00 / ${length}`} />
+      <span class="clock"><span class="elapsed">0:00</span> <span class="slash">/</span> {length}</span>
+    </div>
+    <div class="failure" role="status" hidden>
+      暂时无法播放。<a href={src} data-astro-prefetch="false">打开原始音频</a>
+    </div>
+    <noscript><audio controls preload="none" src={src} aria-label={title}></audio></noscript>
+  </div>
+</details>
+
+<style>
+  .recording {
+    --indent: 1.45rem;
+    width: min(100%, 25rem);
+    scroll-margin-block-end: 1rem;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+
+  summary {
+    position: relative;
+    width: fit-content;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: -.75rem;
+    padding-left: calc(.75rem + var(--indent));
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+
+  .triangle {
+    position: absolute;
+    top: 16px;
+    left: .75rem;
+    color: var(--ink-muted);
+    transition: transform .16s ease, color .16s;
+  }
+
+  summary:hover .triangle { color: var(--ink); }
+  [open] .triangle { transform: rotate(90deg); }
+  .recording:not([open]) .caption { display: none; }
+  .caption { display: grid; gap: .18rem; padding-top: 10px; }
+  .track { font: 440 1.32rem/1.2 var(--font-serif); letter-spacing: -.02em; }
+  .credit, .failure { font-size: .82rem; color: var(--ink-muted); }
+  .player { margin: .62rem 0 0 var(--indent); }
+  audio[controls] { width: 100%; }
+
+  .transport:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-height: 44px;
+  }
+
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color .16s;
+  }
+
+  button::before { content: ''; position: absolute; inset: -7px; }
+  button:hover { border-color: var(--ink-muted); }
+  button:not([data-playing]) .pause, button[data-playing] .play { display: none; }
+
+  button[aria-busy="true"]::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    border-top-color: currentColor;
+    animation: loading 1s linear infinite;
+  }
+
+  @keyframes loading { to { transform: rotate(1turn); } }
+
+  input {
+    --progress: 0%;
+    appearance: none;
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+    color: var(--ink);
+    background: linear-gradient(to right, currentColor var(--progress), var(--border-strong) 0)
+      center / 100% 2px no-repeat;
+    cursor: pointer;
+  }
+
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  input::-moz-range-thumb {
+    width: 8px;
+    height: 8px;
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .clock {
+    font-size: .79rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  .elapsed { color: var(--ink-secondary); }
+  .slash { margin-inline: .1rem; opacity: .6; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .triangle { transition: none; }
+    button[aria-busy="true"]::after { animation: none; }
+  }
+</style>
+
+<script>
+  for (const fold of document.querySelectorAll<HTMLDetailsElement>('[data-recording]')) {
+    const audio = fold.querySelector('audio')!;
+    const controls = fold.querySelector<HTMLElement>('.transport')!;
+    const button = controls.querySelector('button')!;
+    const progress = controls.querySelector('input')!;
+    const elapsed = controls.querySelector<HTMLElement>('.elapsed')!;
+    const failure = fold.querySelector<HTMLElement>('.failure')!;
+    let scrubbing = false;
+
+    function time(value: number) {
+      return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+    }
+
+    function update(value: number) {
+      const end = Number(progress.max);
+      const current = value >= end ? Math.round(end) : Math.floor(value);
+      progress.valueAsNumber = value;
+      progress.style.setProperty('--progress', (value / end * 100) + '%');
+      elapsed.textContent = time(current);
+      progress.setAttribute('aria-valuetext', time(current) + ' / ' + time(Math.round(end)));
+    }
+
+    function state() {
+      const playing = !audio.paused && !audio.ended && !audio.error;
+      button.toggleAttribute('data-playing', playing);
+      button.setAttribute('aria-label', playing ? '暂停' : '播放');
+      button.setAttribute('aria-busy', String(playing && audio.readyState < audio.HAVE_FUTURE_DATA));
+    }
+
+    function failed() {
+      state();
+      failure.hidden = false;
+    }
+
+    // Leave the lossless recording completely unrequested until the first play.
+    button.addEventListener('click', async () => {
+      if (!audio.paused && !audio.error) return audio.pause();
+      failure.hidden = true;
+      if (!audio.src || audio.error) audio.src = audio.dataset.src!;
+      try {
+        await audio.play();
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) failed();
+      }
+    });
+
+    // Preview locally during a drag. Commit one seek instead of fetching
+    // a different byte range at every intermediate pointer position.
+    progress.addEventListener('input', () => {
+      scrubbing = true;
+      update(progress.valueAsNumber);
+    });
+    progress.addEventListener('change', () => {
+      scrubbing = false;
+      if (audio.readyState >= audio.HAVE_METADATA) audio.currentTime = progress.valueAsNumber;
+    });
+    progress.addEventListener('pointercancel', () => {
+      scrubbing = false;
+      if (audio.readyState >= audio.HAVE_METADATA) update(audio.currentTime);
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      // The reader may have selected a starting position before pressing play.
+      if (!scrubbing && progress.valueAsNumber) audio.currentTime = progress.valueAsNumber;
+      progress.max = String(audio.duration);
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (!scrubbing && audio.readyState >= audio.HAVE_METADATA) update(audio.currentTime);
+    });
+    for (const event of ['play', 'waiting', 'playing', 'pause', 'ended']) {
+      audio.addEventListener(event, state);
+    }
+    audio.addEventListener('error', failed);
+    fold.addEventListener('toggle', () => {
+      if (fold.open) fold.scrollIntoView({ block: 'nearest' });
+      else audio.pause();
+    });
+    controls.hidden = false;
+  }
+</script>
