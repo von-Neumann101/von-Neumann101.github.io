@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 function readable(node) {
   if (node.type === 'text') return node.value;
   if (node.type === 'raw') return node.value.match(/<img\b[^>]*\balt="([^"]*)"/i)?.[1] ?? '';
+  // MDX keeps inline spans as JSX, including text in proof anchors and table headers.
+  if (node.type === 'mdxJsxTextElement' && node.name === 'span') return node.children.map(readable).join('');
   if (node.type !== 'element') return '';
   if (node.tagName === 'img') return node.properties.alt ?? '';
   if (node.tagName === 'br' || node.tagName === 'wbr') return ' ';

@@ -8,6 +8,8 @@ featured: true
 tags: ["Transformer", "函数空间", "参数纤维", "上下文秩"]
 ---
 
+import AudioFold from '../../../components/AudioFold.astro';
+
 以下的研究仅针对词表大小为 8 的两层 Attention-only Transformer，其隐藏维度为 24，均为单头因果注意力（含本位和残差，无位置编码、偏置、归一化或权重绑定）
 ## Transformer 的输入
 Transformer 对一个输入序列的末位输出，**完全取决于**：
@@ -968,3 +970,11 @@ $$
 \boxed{\dim\mathcal E_j=329+j(29-j)=\dim\mathcal A_j-1,\qquad 1\le j\le8.}
 $$
 当 $j=0$ 时，极限仍然只看末词，而任意末词表本来就能实现，所以 $\mathcal E_0=\varnothing$。
+
+<AudioFold
+  title="Piano Sonata in C minor: Arietta"
+  titleLang="en"
+  credit="L. van Beethoven · Arturo Benedetti Michelangeli"
+  src="/audio/beethoven-arietta-michelangeli.mp3"
+  duration={1064.197098}
+/>

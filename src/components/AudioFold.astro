@@ -34,7 +34,7 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
       </button>
       <input type="range" aria-label="播放进度" min="0" max={duration} step="any" value="0"
         aria-valuetext={`0:00 / ${length}`} />
-      <span class="clock"><span class="elapsed">0:00</span> <span class="slash">/</span> {length}</span>
+      <span class="clock"><span class="elapsed" style={`min-width:${length.length - 0.5}ch`}>0:00</span> <span class="slash">/</span> {length}</span>
     </div>
     <div class="failure" role="status" hidden>
       暂时无法播放。<a href={src} data-astro-prefetch="false">打开原始音频</a>
@@ -153,7 +153,8 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
     color: var(--ink-muted);
   }
 
-  .elapsed { color: var(--ink-secondary); }
+  /* Reserve all digits and a half-width colon to keep the slider stable while seeking. */
+  .elapsed { display: inline-block; text-align: right; color: var(--ink-secondary); }
   .slash { margin-inline: .1rem; opacity: .6; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -197,7 +198,7 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
       failure.hidden = false;
     }
 
-    // Leave the lossless recording completely unrequested until the first play.
+    // Load the recording only on the first play.
     button.addEventListener('click', async () => {
       if (!audio.paused && !audio.error) return audio.pause();
       failure.hidden = true;

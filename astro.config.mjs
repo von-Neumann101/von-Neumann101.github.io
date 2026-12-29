@@ -9,7 +9,7 @@ import rehypeKatex from 'rehype-katex';
 
 // The installed MDX integration reads plugin lists directly, while Astro's
 // Markdown renderer accepts a unified processor. Keep both paths in sync.
-const math = { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex, rehypeHeadingIds, blogPassages] };
+const math = { gfm: true, remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex, rehypeHeadingIds, blogPassages] };
 
 export default defineConfig({
   site: 'https://von-neumann101.github.io',
