@@ -4,10 +4,11 @@ interface Props {
   titleLang?: string;
   credit: string;
   src: string;
+  original?: string;
   duration: number;
 }
 
-const { title, titleLang = 'fr', credit, src, duration } = Astro.props;
+const { title, titleLang = 'fr', credit, src, original = src, duration } = Astro.props;
 const seconds = Math.round(duration);
 const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 ---
@@ -37,7 +38,7 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
       <span class="clock"><span class="elapsed" style={`min-width:${length.length - 0.5}ch`}>0:00</span> <span class="slash">/</span> {length}</span>
     </div>
     <div class="failure" role="status" hidden>
-      暂时无法播放。<a href={src} data-astro-prefetch="false">打开原始音频</a>
+      暂时无法播放。<a href={original} data-astro-prefetch="false">打开原始音频</a>
     </div>
     <noscript><audio controls preload="none" src={src} aria-label={title}></audio></noscript>
   </div>
@@ -172,6 +173,7 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
     const elapsed = controls.querySelector<HTMLElement>('.elapsed')!;
     const failure = fold.querySelector<HTMLElement>('.failure')!;
     let scrubbing = false;
+    let shownSecond = -1;
 
     function time(value: number) {
       return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
@@ -180,10 +182,14 @@ const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '
     function update(value: number) {
       const end = Number(progress.max);
       const current = value >= end ? Math.round(end) : Math.floor(value);
-      progress.valueAsNumber = value;
+      if (!scrubbing) progress.valueAsNumber = value;
       progress.style.setProperty('--progress', (value / end * 100) + '%');
-      elapsed.textContent = time(current);
-      progress.setAttribute('aria-valuetext', time(current) + ' / ' + time(Math.round(end)));
+      // The slider tracks every input. Its labels change only once a second.
+      if (current === shownSecond) return;
+      shownSecond = current;
+      const label = time(current);
+      elapsed.textContent = label;
+      progress.setAttribute('aria-valuetext', label + ' / ' + time(Math.round(end)));
     }
 
     function state() {

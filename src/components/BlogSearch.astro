@@ -6,6 +6,17 @@ const { indexUrl, series } = Astro.props;
 ---
 
 <div class="shell note-search" data-index={indexUrl} data-pagefind-ignore>
+  <script is:inline>
+    // Start the catalog alongside the search module only for a shared query.
+    if (new URLSearchParams(location.hash.slice(1)).get('q')?.trim()) {
+      const hint = document.createElement('link');
+      hint.rel = 'preload';
+      hint.as = 'fetch';
+      hint.crossOrigin = 'anonymous';
+      hint.href = document.currentScript.parentElement.dataset.index;
+      document.head.appendChild(hint);
+    }
+  </script>
   <search class="find-line" aria-label="Blog">
     <Icon name="search" size={21} />
     <input id="find-note" type="search" placeholder="Search all posts…"

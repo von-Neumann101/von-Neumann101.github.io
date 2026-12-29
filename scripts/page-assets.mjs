@@ -56,6 +56,11 @@ export async function pageAssets(output, files, variants) {
     const article = file.startsWith('/blog/') && file !== '/blog/index.html';
     const dates = file.startsWith('/blog/') && !/<(?:code|pre)\b/.test(html);
     const withoutMath = article && !html.includes('class="katex"');
+    // With megabytes of expanded KaTeX, waiting for two stylesheets can
+    // delay the first paint until much of the article has been parsed.
+    // Stream those styles with the opening text. Shorter posts share the
+    // cached reader sheets, which often weigh more than the post itself.
+    const inlineReader = article && !withoutMath && html.length >= 1_000_000;
     const modules = new Set();
     const sheets = [];
     const classes = new Set();
@@ -79,7 +84,7 @@ export async function pageAssets(output, files, variants) {
     return {
       visit(node, attrs) {
         const loc = node.sourceCodeLocation;
-        if (attrs.class && !article) {
+        if (attrs.class && (!article || inlineReader)) {
           for (const name of attrs.class.split(/\s+/)) classes.add(name);
         }
         if (node.tagName === 'head') headEnd = loc?.endTag?.startOffset;
@@ -138,9 +143,9 @@ export async function pageAssets(output, files, variants) {
             css += sheets[++i].css;
             end = sheets[i].loc.endOffset;
           }
-          const fixedMath = math && (file === '/index.html' || file.startsWith('/papers/'));
+          const fixedMath = math && (inlineReader || file === '/index.html' || file.startsWith('/papers/'));
           const text = fonts.stylesheet(css, dates, article, fixedMath ? classes : undefined);
-          edits.push([loc.startOffset, end, article ? await sharedStyles(text) : `<style>${text}</style>`]);
+          edits.push([loc.startOffset, end, article && !inlineReader ? await sharedStyles(text) : `<style>${text}</style>`]);
         }
         // Reserve an early request for the opening figure when present.
         // Let CSS discover occasional delimiter and symbol faces on demand.

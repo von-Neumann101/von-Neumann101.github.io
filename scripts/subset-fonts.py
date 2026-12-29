@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from string import ascii_letters, digits
+from string import ascii_lowercase
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -21,17 +21,21 @@ latin = ascii_printable + "\u00a0©±²·×–—‘’“”•…−"
 # original faces for all other writing systems, accents and math symbols.
 faces = [
     ("Sans", "dm-sans-latin", latin),
-    ("Serif", "newsreader-latin", " " + digits + ascii_letters),
+    # Display headings, post titles and the three recording titles.
+    ("Serif", "newsreader-latin", " 0:ABCDEGILMOPQRSTVWZ\u00a0" + ascii_lowercase),
     ("Digits", "jetbrains-mono-latin", " 0123456789.-/"),
     ("Mono", "jetbrains-mono-latin", latin + "′"),
     ("Symbols", "dm-sans-extra", "π←→∂∏∑∞∫≈≤"),
     ("ScriptL", "dm-sans-latin-ext", "ℓ"),
     ("MonoL", "jetbrains-mono-latin-ext", "ℓ"),
     ("Greek", "jetbrains-mono-greek", "ΘΩ"),
-    ("Blackboard", "KaTeX_AMS-Regular", "ER"),
-    ("Math", "KaTeX_Main-Regular", ascii_printable + "\u00a0±×ˉΔΣΩ“”…′ℓ→↦∂∈−∗∞∣∥∪∼≈≤⊗⊤⊥⋅⋮⋯⟶⟼\ue020"),
-    ("MathLetters", "KaTeX_Math-Italic", ascii_printable + "αγδεθλξπρστϕϵ"),
-    ("SizeOne", "KaTeX_Size1-Regular", "()∑"),
+    ("Blackboard", "KaTeX_AMS-Regular", "EFHQRZ∅"),
+    ("Calligraphic", "KaTeX_Caligraphic-Regular", "ACEFGKLNVW"),
+    ("Script", "KaTeX_Script-Regular", "L"),
+    ("MathBold", "KaTeX_Main-Bold", "1X"),
+    ("Math", "KaTeX_Main-Regular", ascii_printable + "\u00a0±×ˉ˙ΔΘΞΠΣΦΩ“”†…′ℓ→↦∀∂∃∇∈−∖∗∘∞∣∥∩∪∼≅≈≤≥⊂⊆⊗⊙⊤⊥⋅⋮⋯⌣♯⟶⟹⟺⟼\ue020"),
+    ("MathLetters", "KaTeX_Math-Italic", ascii_printable + "αγδεθλμνξπρστφχϕϵ"),
+    ("SizeOne", "KaTeX_Size1-Regular", "()∑∫"),
     ("SizeTwo", "KaTeX_Size2-Regular", "()∏∑∫"),
     ("SizeFour", "KaTeX_Size4-Regular", "(){⎧⎨⎩"),
 ]
@@ -59,8 +63,11 @@ def generate(key, path, chars):
     original = set(font.getBestCmap())
     keep = original.intersection(map(ord, chars))
     options = subset.Options()
-    options.name_IDs = options.name_languages = options.layout_features = ["*"]
-    options.notdef_outline = options.glyph_names = True
+    options.name_IDs = options.name_languages = ["*"]
+    # Retain shaping and tabular figures, omit unused fraction alternates.
+    options.layout_features = ["calt", "ccmp", "locl", "kern", "liga", "clig",
+                               "rlig", "mark", "mkmk", "tnum", "pnum"]
+    options.notdef_outline = True
     options.prune_unicode_ranges = options.recalc_timestamp = options.recalc_bounds = False
     cutter = subset.Subsetter(options=options)
     cutter.populate(unicodes=keep)
