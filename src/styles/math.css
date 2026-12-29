@@ -19,3 +19,11 @@
 .katex-display > .katex {
   white-space: nowrap;
 }
+
+/* Keep equation numbers in the scrollable line on narrow screens. */
+@media (max-width: 40rem) {
+  .post-prose .katex-display > .katex > .katex-html > .katex-tag {
+    position: static;
+    margin-inline-start: .8em;
+  }
+}
